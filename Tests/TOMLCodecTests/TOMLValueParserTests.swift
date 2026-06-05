@@ -205,7 +205,7 @@ import Testing
         #expect {
             try parse("[1,\n  01]")
         } throws: { error in
-            guard let error = error as? TMOLError else {
+            guard let error = error as? TOMLError else {
                 return false
             }
             return error.reason == "decimal integer must not contain a leading zero"
@@ -233,7 +233,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 

@@ -54,8 +54,8 @@ struct TOMLKeyParser {
         return key
     }
 
-    private func error(_ reason: String) -> TMOLError {
-        TMOLError(
+    private func error(_ reason: String) -> TOMLError {
+        TOMLError(
             reason: reason,
             line: cursor.scalarPosition.line,
             column: cursor.scalarPosition.column

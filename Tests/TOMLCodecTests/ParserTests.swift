@@ -276,7 +276,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 
@@ -309,7 +309,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 
@@ -317,7 +317,7 @@ import Testing
         #expect {
             try parse("# invalid \u{0007}")
         } throws: { error in
-            (error as? TMOLError)?.reason == "control character is not allowed in comment"
+            (error as? TOMLError)?.reason == "control character is not allowed in comment"
         }
     }
 
@@ -325,7 +325,7 @@ import Testing
         #expect {
             try parse("name = true\rnext = false")
         } throws: { error in
-            (error as? TMOLError)?.reason == "carriage return must be followed by a line feed"
+            (error as? TOMLError)?.reason == "carriage return must be followed by a line feed"
         }
     }
 
@@ -333,7 +333,7 @@ import Testing
         #expect {
             try parse("value = \"\"\"\\  \rnext\"\"\"")
         } throws: { error in
-            guard let error = error as? TMOLError else {
+            guard let error = error as? TOMLError else {
                 return false
             }
             return error.reason == "carriage return must be followed by a line feed"

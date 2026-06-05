@@ -11,21 +11,21 @@ import Foundation
 ///
 /// This type combines parsed components. It does not perform additional
 /// validation.
-struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
+public struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
     /// The local calendar date.
-    let date: TOMLLocalDate
+    public let date: TOMLLocalDate
 
     /// The local clock time.
-    let time: TOMLLocalTime
+    public let time: TOMLLocalTime
 
-    init(date: TOMLLocalDate, time: TOMLLocalTime) {
+    public init(date: TOMLLocalDate, time: TOMLLocalTime) {
         self.date = date
         self.time = time
     }
 
     /// Creates a local date-time from an absolute instant interpreted by a
     /// calendar.
-    init(_ date: Date, calendar: Calendar) {
+    public init(_ date: Date, calendar: Calendar) {
         self.init(
             date: TOMLLocalDate(date, calendar: calendar),
             time: TOMLLocalTime(date, calendar: calendar)
@@ -33,7 +33,7 @@ struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
     }
 
     /// The Foundation representation of this local date-time.
-    var dateComponents: DateComponents {
+    public var dateComponents: DateComponents {
         DateComponents(
             year: date.year,
             month: date.month,
@@ -49,7 +49,7 @@ struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
     ///
     /// The value is `nil` if Foundation cannot construct an instant from the
     /// components.
-    func date(calendar: Calendar) -> Date? {
+    public func date(calendar: Calendar) -> Date? {
         calendar.date(from: dateComponents)
     }
 
@@ -57,7 +57,7 @@ struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
     ///
     /// The value is `nil` if Foundation does not support the requested offset
     /// or cannot construct an instant from the components.
-    func date(offsetMinutes: Int) -> Date? {
+    public func date(offsetMinutes: Int) -> Date? {
         var calendar = Calendar(identifier: .gregorian)
         let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
         guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {

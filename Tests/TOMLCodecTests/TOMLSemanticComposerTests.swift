@@ -244,7 +244,7 @@ import Testing
         #expect {
             try compose(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 

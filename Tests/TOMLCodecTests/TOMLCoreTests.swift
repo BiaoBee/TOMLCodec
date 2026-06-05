@@ -11,7 +11,7 @@ import Testing
 
 @Suite struct TOMLCoreTests {
     @Test func parseErrorIncludesReadableLocation() {
-        let error = TMOLError(
+        let error = TOMLError(
             reason: "duplicate key",
             line: 3,
             column: 7

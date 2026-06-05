@@ -305,9 +305,9 @@ struct TOMLValueParser {
     private func error(
         _ reason: String,
         at position: TOMLSourcePosition? = nil
-    ) -> TMOLError {
+    ) -> TOMLError {
         let position = position ?? cursor.scalarPosition
-        return TMOLError(
+        return TOMLError(
             reason: reason,
             line: position.line,
             column: position.column

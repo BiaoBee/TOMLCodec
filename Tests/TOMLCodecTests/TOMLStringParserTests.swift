@@ -79,7 +79,7 @@ import Testing
         #expect {
             try parseBasicString(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 
@@ -87,7 +87,7 @@ import Testing
         #expect {
             try parseBasicString("\"" + "\\")
         } throws: { error in
-            (error as? TMOLError)?.reason == "unterminated escape sequence"
+            (error as? TOMLError)?.reason == "unterminated escape sequence"
         }
     }
 
@@ -104,7 +104,7 @@ import Testing
         #expect {
             try parseLiteralString(source)
         } throws: { error in
-            (error as? TMOLError)?.reason == reason
+            (error as? TOMLError)?.reason == reason
         }
     }
 
@@ -112,12 +112,12 @@ import Testing
         #expect {
             try parseBasicString("\"\"\"value\"\"\"", allowsMultiline: false)
         } throws: { error in
-            (error as? TMOLError)?.reason == "multiline quoted keys are not allowed"
+            (error as? TOMLError)?.reason == "multiline quoted keys are not allowed"
         }
         #expect {
             try parseLiteralString("'''value'''", allowsMultiline: false)
         } throws: { error in
-            (error as? TMOLError)?.reason == "multiline quoted keys are not allowed"
+            (error as? TOMLError)?.reason == "multiline quoted keys are not allowed"
         }
     }
 

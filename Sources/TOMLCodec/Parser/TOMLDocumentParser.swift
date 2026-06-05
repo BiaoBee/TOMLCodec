@@ -202,8 +202,8 @@ extension TOMLDocumentParser {
 
 extension TOMLDocumentParser {
     /// Creates a parse error at the cursor's current position.
-    private func error(_ reason: String) -> TMOLError {
-        TMOLError(
+    private func error(_ reason: String) -> TOMLError {
+        TOMLError(
             reason: reason,
             line: cursor.scalarPosition.line,
             column: cursor.scalarPosition.column

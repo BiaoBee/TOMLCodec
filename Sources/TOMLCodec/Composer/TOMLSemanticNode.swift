@@ -393,8 +393,8 @@ enum TOMLSemanticNode {
 private func compositionError(
     _ reason: String,
     position: TOMLSourcePosition = TOMLSourcePosition(line: 1, column: 1)
-) -> TMOLError {
-    TMOLError(
+) -> TOMLError {
+    TOMLError(
         reason: reason,
         line: position.line,
         column: position.column

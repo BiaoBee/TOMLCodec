@@ -6,16 +6,16 @@
 //
 
 /// A semantic TOML value.
-protocol TOMLValue {}
+public protocol TOMLValue {}
 
 /// A semantic TOML array.
-typealias TOMLArray = [any TOMLValue]
+public typealias TOMLArray = [any TOMLValue]
 
 /// A semantic TOML table.
-typealias TOMLTable = [String: any TOMLValue]
+public typealias TOMLTable = [String: any TOMLValue]
 
 /// A semantic TOML array of tables.
-typealias TOMLArrayOfTables = [TOMLTable]
+public typealias TOMLArrayOfTables = [TOMLTable]
 
 extension String: TOMLValue {}
 extension Int64: TOMLValue {}

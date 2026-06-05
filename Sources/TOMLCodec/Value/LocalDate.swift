@@ -11,24 +11,24 @@ import Foundation
 ///
 /// This type stores parsed components. It does not validate calendar dates.
 /// The TOML parser validates source text before constructing a value.
-struct TOMLLocalDate: Equatable, Hashable, Sendable {
+public struct TOMLLocalDate: Equatable, Hashable, Sendable {
     /// The four-digit year.
-    let year: Int
+    public let year: Int
 
     /// The month of the year.
-    let month: Int
+    public let month: Int
 
     /// The day of the month.
-    let day: Int
+    public let day: Int
 
-    init(year: Int, month: Int, day: Int) {
+    public init(year: Int, month: Int, day: Int) {
         self.year = year
         self.month = month
         self.day = day
     }
 
     /// Creates a local date from an absolute instant interpreted by a calendar.
-    init(_ date: Date, calendar: Calendar) {
+    public init(_ date: Date, calendar: Calendar) {
         self.init(
             year: calendar.component(.year, from: date),
             month: calendar.component(.month, from: date),
@@ -37,7 +37,7 @@ struct TOMLLocalDate: Equatable, Hashable, Sendable {
     }
 
     /// The Foundation representation of this local date.
-    var dateComponents: DateComponents {
+    public var dateComponents: DateComponents {
         DateComponents(year: year, month: month, day: day)
     }
 }

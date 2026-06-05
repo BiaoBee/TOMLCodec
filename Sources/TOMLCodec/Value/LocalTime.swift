@@ -11,20 +11,20 @@ import Foundation
 ///
 /// This type stores parsed components. It does not validate component
 /// ranges. The TOML parser validates source text before constructing a value.
-struct TOMLLocalTime: Equatable, Hashable, Sendable {
+public struct TOMLLocalTime: Equatable, Hashable, Sendable {
     /// The hour of the day.
-    let hour: Int
+    public let hour: Int
 
     /// The minute of the hour.
-    let minute: Int
+    public let minute: Int
 
     /// The second of the minute.
-    let second: Int
+    public let second: Int
 
     /// The fractional second, truncated to nanosecond precision.
-    let nanosecond: Int
+    public let nanosecond: Int
 
-    init(hour: Int, minute: Int, second: Int = 0, nanosecond: Int = 0) {
+    public init(hour: Int, minute: Int, second: Int = 0, nanosecond: Int = 0) {
         self.hour = hour
         self.minute = minute
         self.second = second
@@ -32,7 +32,7 @@ struct TOMLLocalTime: Equatable, Hashable, Sendable {
     }
 
     /// Creates a local time from an absolute instant interpreted by a calendar.
-    init(_ date: Date, calendar: Calendar) {
+    public init(_ date: Date, calendar: Calendar) {
         self.init(
             hour: calendar.component(.hour, from: date),
             minute: calendar.component(.minute, from: date),
@@ -42,7 +42,7 @@ struct TOMLLocalTime: Equatable, Hashable, Sendable {
     }
 
     /// The Foundation representation of this local time.
-    var dateComponents: DateComponents {
+    public var dateComponents: DateComponents {
         DateComponents(hour: hour, minute: minute, second: second, nanosecond: nanosecond)
     }
 }
