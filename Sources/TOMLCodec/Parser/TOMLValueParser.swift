@@ -9,7 +9,6 @@ import Foundation
 
 struct TOMLValueParser {
     var cursor: TOMLCursor
-    let path: String?
 
     mutating func parseValue(
         terminatingAt terminators: Set<Unicode.Scalar> = []
@@ -29,14 +28,14 @@ struct TOMLValueParser {
     }
 
     private mutating func parseBasicString() throws -> String {
-        var stringParser = TOMLStringParser(cursor: cursor, path: path)
+        var stringParser = TOMLStringParser(cursor: cursor)
         let string = try stringParser.parseBasicString()
         cursor = stringParser.cursor
         return string
     }
 
     private mutating func parseLiteralString() throws -> String {
-        var stringParser = TOMLStringParser(cursor: cursor, path: path)
+        var stringParser = TOMLStringParser(cursor: cursor)
         let string = try stringParser.parseLiteralString()
         cursor = stringParser.cursor
         return string
@@ -65,8 +64,8 @@ struct TOMLValueParser {
         }
         if token.isTOMLDateTimeCandidate {
             do {
-                return parsedDateTime(try TOML.DateTimeFormatter.parse(token))
-            } catch let formatError as TOML.DateTimeFormatError {
+                return parsedDateTime(try TOMLDateTimeFormatter.parse(token))
+            } catch let formatError as TOMLDateTimeFormatError {
                 throw error("invalid date-time: \(formatError)")
             }
         }
@@ -91,7 +90,7 @@ struct TOMLValueParser {
         throw error("invalid bare value")
     }
 
-    private func parsedDateTime(_ value: TOML.DateTimeFormatter.Value) -> TOMLDocument.Value {
+    private func parsedDateTime(_ value: TOMLDateTimeFormatter.Value) -> TOMLDocument.Value {
         switch value {
         case .localDate(let value):
             return .localDate(value)
@@ -166,7 +165,7 @@ struct TOMLValueParser {
 
     private mutating func parseInlineTableKeyValue() throws -> KeyValuePair {
         let position = cursor.scalarPosition
-        var keyParser = TOMLKeyParser(cursor: cursor, path: path)
+        var keyParser = TOMLKeyParser(cursor: cursor)
         let keyPath = try keyParser.parseKeyPath()
         cursor = keyParser.cursor
         guard cursor.match(.equalsSign) else {
@@ -306,13 +305,12 @@ struct TOMLValueParser {
     private func error(
         _ reason: String,
         at position: TOMLSourcePosition? = nil
-    ) -> TOML.ParseError {
+    ) -> TMOLError {
         let position = position ?? cursor.scalarPosition
-        return TOML.ParseError(
+        return TMOLError(
             reason: reason,
             line: position.line,
-            column: position.column,
-            path: path
+            column: position.column
         )
     }
 }

@@ -7,52 +7,50 @@
 
 import Foundation
 
-extension TOML {
-    /// A TOML date-time with an explicit UTC offset.
+/// A TOML date-time with an explicit UTC offset.
+///
+/// This type stores parsed components. It does not validate the components or
+/// offset. The TOML parser validates source text before constructing a value.
+struct TOMLOffsetDateTime: Equatable, Hashable, Sendable {
+    /// The calendar date expressed at the parsed offset.
+    let localDate: TOMLLocalDate
+
+    /// The clock time expressed at the parsed offset.
+    let localTime: TOMLLocalTime
+
+    /// The signed UTC offset in minutes.
     ///
-    /// This type stores parsed components. It does not validate the components or
-    /// offset. The TOML parser validates source text before constructing a value.
-    struct OffsetDateTime: Equatable, Hashable, Sendable {
-        /// The calendar date expressed at the parsed offset.
-        let localDate: LocalDate
+    /// For example, `-05:30` is represented as `-330`.
+    let offsetMinutes: Int
 
-        /// The clock time expressed at the parsed offset.
-        let localTime: LocalTime
+    init(localDate: TOMLLocalDate, localTime: TOMLLocalTime, offsetMinutes: Int) {
+        self.localDate = localDate
+        self.localTime = localTime
+        self.offsetMinutes = offsetMinutes
+    }
 
-        /// The signed UTC offset in minutes.
-        ///
-        /// For example, `-05:30` is represented as `-330`.
-        let offsetMinutes: Int
-
-        init(localDate: LocalDate, localTime: LocalTime, offsetMinutes: Int) {
-            self.localDate = localDate
-            self.localTime = localTime
-            self.offsetMinutes = offsetMinutes
+    /// Creates an offset date-time from an absolute instant and a fixed UTC
+    /// offset.
+    init?(_ date: Date, offsetMinutes: Int) {
+        var calendar = Calendar(identifier: .gregorian)
+        let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
+        guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {
+            return nil
         }
+        calendar.timeZone = timeZone
+        self.init(
+            localDate: TOMLLocalDate(date, calendar: calendar),
+            localTime: TOMLLocalTime(date, calendar: calendar),
+            offsetMinutes: offsetMinutes
+        )
+    }
 
-        /// Creates an offset date-time from an absolute instant and a fixed UTC
-        /// offset.
-        init?(_ date: Date, offsetMinutes: Int) {
-            var calendar = Calendar(identifier: .gregorian)
-            let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
-            guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {
-                return nil
-            }
-            calendar.timeZone = timeZone
-            self.init(
-                localDate: LocalDate(date, calendar: calendar),
-                localTime: LocalTime(date, calendar: calendar),
-                offsetMinutes: offsetMinutes
-            )
-        }
-
-        /// The absolute instant represented by this offset date-time.
-        ///
-        /// The value is `nil` if Foundation cannot construct an instant from the
-        /// components.
-        var date: Date? {
-            LocalDateTime(date: localDate, time: localTime)
-                .date(offsetMinutes: offsetMinutes)
-        }
+    /// The absolute instant represented by this offset date-time.
+    ///
+    /// The value is `nil` if Foundation cannot construct an instant from the
+    /// components.
+    var date: Date? {
+        TOMLLocalDateTime(date: localDate, time: localTime)
+            .date(offsetMinutes: offsetMinutes)
     }
 }

@@ -8,7 +8,6 @@
 /// Parses TOML strings for values and quoted keys.
 struct TOMLStringParser {
     var cursor: TOMLCursor
-    let path: String?
 }
 
 // MARK: - Basic Strings
@@ -296,13 +295,12 @@ extension TOMLStringParser {
     fileprivate func error(
         _ reason: String,
         at position: TOMLSourcePosition? = nil
-    ) -> TOML.ParseError {
+    ) -> TMOLError {
         let position = position ?? cursor.scalarPosition
-        return TOML.ParseError(
+        return TMOLError(
             reason: reason,
             line: position.line,
-            column: position.column,
-            path: path
+            column: position.column
         )
     }
 }

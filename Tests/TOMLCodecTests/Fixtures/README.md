@@ -9,10 +9,10 @@ only fixtures applicable to TOML 1.1 are exercised. The upstream MIT license
 is preserved at `toml-test-v2.2.0/LICENSE`.
 
 Valid fixtures are compared with the upstream tagged JSON result files through
-a test-only composer.
+the semantic composer.
 
 `TOMLDocumentParser` is a source parser, so invalid fixtures that require
-duplicate-key, table-redefinition, or overwrite detection are listed
-explicitly in `TOMLFixtureTests` for the later semantic-composition phase.
+duplicate-key, table-redefinition, or overwrite detection are checked by the
+semantic composer.
 Invalid byte fixtures that cannot be decoded as UTF-8 are also listed
 explicitly for a future `Data` decoder boundary.

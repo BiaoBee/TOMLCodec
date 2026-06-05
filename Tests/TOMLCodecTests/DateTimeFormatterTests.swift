@@ -13,35 +13,35 @@ import Testing
     @Test func dateTimeFormatterParsesEachTomlDateTimeType() throws {
         let offsetDateTime = try #require(
             offsetDateTime(
-                try TOML.DateTimeFormatter.parse("1979-05-27T00:32:00.999999-07:00")
+                try TOMLDateTimeFormatter.parse("1979-05-27T00:32:00.999999-07:00")
             )
         )
         let localDateTime = try #require(
-            localDateTime(try TOML.DateTimeFormatter.parse("1979-05-27T07:32:00.5"))
+            localDateTime(try TOMLDateTimeFormatter.parse("1979-05-27T07:32:00.5"))
         )
         let localDate = try #require(
-            localDate(try TOML.DateTimeFormatter.parse("1979-05-27"))
+            localDate(try TOMLDateTimeFormatter.parse("1979-05-27"))
         )
         let localTime = try #require(
-            localTime(try TOML.DateTimeFormatter.parse("07:32:00"))
+            localTime(try TOMLDateTimeFormatter.parse("07:32:00"))
         )
 
         #expect(offsetDateTime.offsetMinutes == -420)
         #expect(offsetDateTime.localTime.nanosecond == 999_999_000)
         #expect(localDateTime.time.nanosecond == 500_000_000)
-        #expect(localDate == TOML.LocalDate(year: 1979, month: 5, day: 27))
-        #expect(localTime == TOML.LocalTime(hour: 7, minute: 32))
+        #expect(localDate == TOMLLocalDate(year: 1979, month: 5, day: 27))
+        #expect(localTime == TOMLLocalTime(hour: 7, minute: 32))
     }
 
     @Test func dateTimeFormatterAcceptsTomlElevenVariants() throws {
         let offsetDateTime = try #require(
-            offsetDateTime(try TOML.DateTimeFormatter.parse("1979-05-27 07:32z"))
+            offsetDateTime(try TOMLDateTimeFormatter.parse("1979-05-27 07:32z"))
         )
         let localDateTime = try #require(
-            localDateTime(try TOML.DateTimeFormatter.parse("1979-05-27t07:32"))
+            localDateTime(try TOMLDateTimeFormatter.parse("1979-05-27t07:32"))
         )
         let localTime = try #require(
-            localTime(try TOML.DateTimeFormatter.parse("07:32"))
+            localTime(try TOMLDateTimeFormatter.parse("07:32"))
         )
 
         #expect(offsetDateTime.offsetMinutes == 0)
@@ -52,7 +52,7 @@ import Testing
 
     @Test func dateTimeFormatterTruncatesFractionalSecondsToNanoseconds() throws {
         let localTime = try #require(
-            localTime(try TOML.DateTimeFormatter.parse("00:32:00.1234567899"))
+            localTime(try TOMLDateTimeFormatter.parse("00:32:00.1234567899"))
         )
 
         #expect(localTime.nanosecond == 123_456_789)
@@ -69,26 +69,26 @@ import Testing
         ]
 
         for (source, nanosecond, canonical) in cases {
-            let value = try #require(localTime(try TOML.DateTimeFormatter.parse(source)))
+            let value = try #require(localTime(try TOMLDateTimeFormatter.parse(source)))
             #expect(value.nanosecond == nanosecond)
-            #expect(try TOML.DateTimeFormatter.format(value) == canonical)
+            #expect(try TOMLDateTimeFormatter.format(value) == canonical)
         }
     }
 
     @Test func dateTimeFormatterPreservesYearZero() throws {
         let localDate = try #require(
-            localDate(try TOML.DateTimeFormatter.parse("0000-02-29"))
+            localDate(try TOMLDateTimeFormatter.parse("0000-02-29"))
         )
         let localDateTime = try #require(
-            localDateTime(try TOML.DateTimeFormatter.parse("0000-01-01T00:00:00"))
+            localDateTime(try TOMLDateTimeFormatter.parse("0000-01-01T00:00:00"))
         )
         let offsetDateTime = try #require(
-            offsetDateTime(try TOML.DateTimeFormatter.parse("0000-12-31T23:59:59Z"))
+            offsetDateTime(try TOMLDateTimeFormatter.parse("0000-12-31T23:59:59Z"))
         )
 
-        #expect(try TOML.DateTimeFormatter.format(localDate) == "0000-02-29")
-        #expect(try TOML.DateTimeFormatter.format(localDateTime) == "0000-01-01T00:00:00")
-        #expect(try TOML.DateTimeFormatter.format(offsetDateTime) == "0000-12-31T23:59:59Z")
+        #expect(try TOMLDateTimeFormatter.format(localDate) == "0000-02-29")
+        #expect(try TOMLDateTimeFormatter.format(localDateTime) == "0000-01-01T00:00:00")
+        #expect(try TOMLDateTimeFormatter.format(offsetDateTime) == "0000-12-31T23:59:59Z")
     }
 
     @Test func dateTimeFormatterValidatesGregorianLeapYears() throws {
@@ -96,11 +96,11 @@ import Testing
         let invalidDates = ["1900-02-29", "2023-02-29", "9999-02-29"]
 
         for source in validDates {
-            #expect(localDate(try TOML.DateTimeFormatter.parse(source)) != nil)
+            #expect(localDate(try TOMLDateTimeFormatter.parse(source)) != nil)
         }
         for source in invalidDates {
-            #expect(throws: TOML.DateTimeFormatError.self) {
-                try TOML.DateTimeFormatter.parse(source)
+            #expect(throws: TOMLDateTimeFormatError.self) {
+                try TOMLDateTimeFormatter.parse(source)
             }
         }
     }
@@ -117,66 +117,66 @@ import Testing
 
         for (source, offsetMinutes, canonical) in cases {
             let value = try #require(
-                offsetDateTime(try TOML.DateTimeFormatter.parse(source))
+                offsetDateTime(try TOMLDateTimeFormatter.parse(source))
             )
             #expect(value.offsetMinutes == offsetMinutes)
-            #expect(try TOML.DateTimeFormatter.format(value) == canonical)
+            #expect(try TOMLDateTimeFormatter.format(value) == canonical)
         }
     }
 
     @Test func dateTimeFormatterPreservesLeapSeconds() throws {
         let localTime = try #require(
-            localTime(try TOML.DateTimeFormatter.parse("23:59:60.5"))
+            localTime(try TOMLDateTimeFormatter.parse("23:59:60.5"))
         )
         let localDateTime = try #require(
-            localDateTime(try TOML.DateTimeFormatter.parse("1990-12-31T23:59:60"))
+            localDateTime(try TOMLDateTimeFormatter.parse("1990-12-31T23:59:60"))
         )
         let offsetDateTime = try #require(
-            offsetDateTime(try TOML.DateTimeFormatter.parse("1990-12-31T15:59:60-08:00"))
+            offsetDateTime(try TOMLDateTimeFormatter.parse("1990-12-31T15:59:60-08:00"))
         )
 
         #expect(localTime.second == 60)
-        #expect(try TOML.DateTimeFormatter.format(localTime) == "23:59:60.5")
-        #expect(try TOML.DateTimeFormatter.format(localDateTime) == "1990-12-31T23:59:60")
-        #expect(try TOML.DateTimeFormatter.format(offsetDateTime) == "1990-12-31T15:59:60-08:00")
+        #expect(try TOMLDateTimeFormatter.format(localTime) == "23:59:60.5")
+        #expect(try TOMLDateTimeFormatter.format(localDateTime) == "1990-12-31T23:59:60")
+        #expect(try TOMLDateTimeFormatter.format(offsetDateTime) == "1990-12-31T15:59:60-08:00")
     }
 
     @Test func dateTimeFormatterProducesCanonicalText() throws {
         #expect(
-            try TOML.DateTimeFormatter.format(TOML.LocalDate(year: 1979, month: 5, day: 27))
+            try TOMLDateTimeFormatter.format(TOMLLocalDate(year: 1979, month: 5, day: 27))
                 == "1979-05-27"
         )
         #expect(
-            try TOML.DateTimeFormatter.format(TOML.LocalDate(year: 0, month: 1, day: 1))
+            try TOMLDateTimeFormatter.format(TOMLLocalDate(year: 0, month: 1, day: 1))
                 == "0000-01-01"
         )
         #expect(
-            try TOML.DateTimeFormatter.format(
-                TOML.LocalTime(hour: 0, minute: 32, nanosecond: 500_000_000)
+            try TOMLDateTimeFormatter.format(
+                TOMLLocalTime(hour: 0, minute: 32, nanosecond: 500_000_000)
             ) == "00:32:00.5"
         )
         #expect(
-            try TOML.DateTimeFormatter.format(
-                TOML.LocalDateTime(
-                    date: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    time: TOML.LocalTime(hour: 7, minute: 32)
+            try TOMLDateTimeFormatter.format(
+                TOMLLocalDateTime(
+                    date: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    time: TOMLLocalTime(hour: 7, minute: 32)
                 )
             ) == "1979-05-27T07:32:00"
         )
         #expect(
-            try TOML.DateTimeFormatter.format(
-                TOML.OffsetDateTime(
-                    localDate: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    localTime: TOML.LocalTime(hour: 0, minute: 32, nanosecond: 999_999_000),
+            try TOMLDateTimeFormatter.format(
+                TOMLOffsetDateTime(
+                    localDate: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    localTime: TOMLLocalTime(hour: 0, minute: 32, nanosecond: 999_999_000),
                     offsetMinutes: -7 * 60
                 )
             ) == "1979-05-27T00:32:00.999999-07:00"
         )
         #expect(
-            try TOML.DateTimeFormatter.format(
-                TOML.OffsetDateTime(
-                    localDate: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    localTime: TOML.LocalTime(hour: 7, minute: 32),
+            try TOMLDateTimeFormatter.format(
+                TOMLOffsetDateTime(
+                    localDate: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    localTime: TOMLLocalTime(hour: 7, minute: 32),
                     offsetMinutes: 0
                 )
             ) == "1979-05-27T07:32:00Z"
@@ -184,19 +184,19 @@ import Testing
     }
 
     @Test func dateTimeFormatterRoundTripsValues() throws {
-        let values: [TOML.DateTimeFormatter.Value] = [
-            .localDate(TOML.LocalDate(year: 2024, month: 2, day: 29)),
-            .localTime(TOML.LocalTime(hour: 23, minute: 59, second: 59, nanosecond: 123_456_789)),
+        let values: [TOMLDateTimeFormatter.Value] = [
+            .localDate(TOMLLocalDate(year: 2024, month: 2, day: 29)),
+            .localTime(TOMLLocalTime(hour: 23, minute: 59, second: 59, nanosecond: 123_456_789)),
             .localDateTime(
-                TOML.LocalDateTime(
-                    date: TOML.LocalDate(year: 2026, month: 5, day: 31),
-                    time: TOML.LocalTime(hour: 7, minute: 32)
+                TOMLLocalDateTime(
+                    date: TOMLLocalDate(year: 2026, month: 5, day: 31),
+                    time: TOMLLocalTime(hour: 7, minute: 32)
                 )
             ),
             .offsetDateTime(
-                TOML.OffsetDateTime(
-                    localDate: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    localTime: TOML.LocalTime(hour: 0, minute: 32),
+                TOMLOffsetDateTime(
+                    localDate: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    localTime: TOMLLocalTime(hour: 0, minute: 32),
                     offsetMinutes: 5 * 60 + 30
                 )
             ),
@@ -206,15 +206,15 @@ import Testing
             let formatted: String
             switch value {
             case .localDate(let value):
-                formatted = try TOML.DateTimeFormatter.format(value)
+                formatted = try TOMLDateTimeFormatter.format(value)
             case .localTime(let value):
-                formatted = try TOML.DateTimeFormatter.format(value)
+                formatted = try TOMLDateTimeFormatter.format(value)
             case .localDateTime(let value):
-                formatted = try TOML.DateTimeFormatter.format(value)
+                formatted = try TOMLDateTimeFormatter.format(value)
             case .offsetDateTime(let value):
-                formatted = try TOML.DateTimeFormatter.format(value)
+                formatted = try TOMLDateTimeFormatter.format(value)
             }
-            #expect(try TOML.DateTimeFormatter.parse(formatted) == value)
+            #expect(try TOMLDateTimeFormatter.parse(formatted) == value)
         }
     }
 
@@ -244,63 +244,63 @@ import Testing
         ]
 
         for value in values {
-            #expect(throws: TOML.DateTimeFormatError.self) {
-                try TOML.DateTimeFormatter.parse(value)
+            #expect(throws: TOMLDateTimeFormatError.self) {
+                try TOMLDateTimeFormatter.parse(value)
             }
         }
     }
 
     @Test func dateTimeFormatterRejectsInvalidConstructedValues() {
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(TOML.LocalDate(year: -1, month: 1, day: 1))
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(TOMLLocalDate(year: -1, month: 1, day: 1))
         }
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(TOML.LocalDate(year: 10_000, month: 1, day: 1))
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(TOMLLocalDate(year: 10_000, month: 1, day: 1))
         }
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(TOML.LocalDate(year: 2026, month: 2, day: 29))
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(TOMLLocalDate(year: 2026, month: 2, day: 29))
         }
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(TOML.LocalTime(hour: 24, minute: 0))
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(TOMLLocalTime(hour: 24, minute: 0))
         }
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(
-                TOML.LocalTime(hour: 0, minute: 0, nanosecond: 1_000_000_000)
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(
+                TOMLLocalTime(hour: 0, minute: 0, nanosecond: 1_000_000_000)
             )
         }
-        #expect(throws: TOML.DateTimeFormatError.self) {
-            try TOML.DateTimeFormatter.format(
-                TOML.OffsetDateTime(
-                    localDate: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    localTime: TOML.LocalTime(hour: 7, minute: 32),
+        #expect(throws: TOMLDateTimeFormatError.self) {
+            try TOMLDateTimeFormatter.format(
+                TOMLOffsetDateTime(
+                    localDate: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    localTime: TOMLLocalTime(hour: 7, minute: 32),
                     offsetMinutes: 24 * 60
                 )
             )
         }
     }
 
-    private func localDate(_ value: TOML.DateTimeFormatter.Value) -> TOML.LocalDate? {
+    private func localDate(_ value: TOMLDateTimeFormatter.Value) -> TOMLLocalDate? {
         guard case .localDate(let value) = value else {
             return nil
         }
         return value
     }
 
-    private func localTime(_ value: TOML.DateTimeFormatter.Value) -> TOML.LocalTime? {
+    private func localTime(_ value: TOMLDateTimeFormatter.Value) -> TOMLLocalTime? {
         guard case .localTime(let value) = value else {
             return nil
         }
         return value
     }
 
-    private func localDateTime(_ value: TOML.DateTimeFormatter.Value) -> TOML.LocalDateTime? {
+    private func localDateTime(_ value: TOMLDateTimeFormatter.Value) -> TOMLLocalDateTime? {
         guard case .localDateTime(let value) = value else {
             return nil
         }
         return value
     }
 
-    private func offsetDateTime(_ value: TOML.DateTimeFormatter.Value) -> TOML.OffsetDateTime? {
+    private func offsetDateTime(_ value: TOMLDateTimeFormatter.Value) -> TOMLOffsetDateTime? {
         guard case .offsetDateTime(let value) = value else {
             return nil
         }

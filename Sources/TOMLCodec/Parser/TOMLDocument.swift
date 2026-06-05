@@ -21,10 +21,10 @@ extension TOMLDocument {
         case integer(Int64)
         case float(Double)
         case boolean(Bool)
-        case localDate(TOML.LocalDate)
-        case localTime(TOML.LocalTime)
-        case localDateTime(TOML.LocalDateTime)
-        case offsetDateTime(TOML.OffsetDateTime)
+        case localDate(TOMLLocalDate)
+        case localTime(TOMLLocalTime)
+        case localDateTime(TOMLLocalDateTime)
+        case offsetDateTime(TOMLOffsetDateTime)
 
         /// An ordered TOML array.
         case array([Value])

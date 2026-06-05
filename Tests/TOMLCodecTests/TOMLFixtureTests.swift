@@ -29,7 +29,8 @@ import Testing
         for fixture in fixtures {
             do {
                 let document = try parse(fixture)
-                let actual = try TOMLTestComposer.compose(document).jsonValue
+                let actual = try TOMLTestNode(semantic: TOMLSemanticComposer.compose(document))
+                    .jsonValue
                 let expected = try fixture.expectedJSON()
                 if !actual.matches(expected) {
                     Issue.record("\(fixture.path): expected \(expected), got \(actual)")
@@ -53,6 +54,21 @@ import Testing
                 var parser = TOMLDocumentParser(source)
                 _ = try parser.parseDocument()
                 Issue.record("\(fixture.path): expected parse error")
+            } catch {
+                continue
+            }
+        }
+    }
+
+    @Test func composerRejectsTomlTestInvalidCompositionFixtures() throws {
+        let fixtures = try TOMLTestFixture.fixtures(in: "invalid")
+            .filter { Self.deferredCompositionFixtures.contains($0.path) }
+        #expect(fixtures.count == Self.deferredCompositionFixtures.count)
+        for fixture in fixtures {
+            do {
+                let document = try parse(fixture)
+                _ = try TOMLSemanticComposer.compose(document)
+                Issue.record("\(fixture.path): expected composition error")
             } catch {
                 continue
             }
@@ -187,82 +203,6 @@ private struct TOMLTestFixture {
     }
 }
 
-private final class TOMLTestComposer {
-    private let root = TOMLTestNode.object()
-
-    static func compose(_ document: TOMLDocument) throws -> TOMLTestNode {
-        let composer = TOMLTestComposer()
-        try composer.apply(document)
-        return composer.root
-    }
-
-    private func apply(_ document: TOMLDocument) throws {
-        for keyValue in document.rootKeyValues {
-            try root.set(try node(for: keyValue.value), at: keyValue.keyPath.components)
-        }
-        for section in document.sections {
-            let table: TOMLTestNode
-            switch section.kind {
-            case .table:
-                table = try root.table(at: section.keyPath.components)
-            case .arrayOfTables:
-                table = try root.appendTable(at: section.keyPath.components)
-            }
-            for keyValue in section.keyValues {
-                try table.set(try node(for: keyValue.value), at: keyValue.keyPath.components)
-            }
-        }
-    }
-
-    private func node(for value: TOMLDocument.Value) throws -> TOMLTestNode {
-        switch value {
-        case .string(let value):
-            return .tagged(type: "string", value: value)
-        case .integer(let value):
-            return .tagged(type: "integer", value: String(value))
-        case .float(let value):
-            return .tagged(type: "float", value: formattedFloat(value))
-        case .boolean(let value):
-            return .tagged(type: "bool", value: value ? "true" : "false")
-        case .localDate(let value):
-            return .tagged(type: "date-local", value: try TOML.DateTimeFormatter.format(value))
-        case .localTime(let value):
-            return .tagged(type: "time-local", value: try TOML.DateTimeFormatter.format(value))
-        case .localDateTime(let value):
-            return .tagged(
-                type: "datetime-local",
-                value: try TOML.DateTimeFormatter.format(value)
-            )
-        case .offsetDateTime(let value):
-            return .tagged(type: "datetime", value: try TOML.DateTimeFormatter.format(value))
-        case .array(let values):
-            return .array(try values.map { try node(for: $0) })
-        case .inlineTable(let keyValues):
-            let node = TOMLTestNode.object()
-            for keyValue in keyValues {
-                try node.set(try self.node(for: keyValue.value), at: keyValue.keyPath.components)
-            }
-            return node
-        }
-    }
-
-    private func formattedFloat(_ value: Double) -> String {
-        if value.isNaN {
-            return "nan"
-        }
-        if value == .infinity {
-            return "inf"
-        }
-        if value == -.infinity {
-            return "-inf"
-        }
-        if value == 0 {
-            return value.sign == .minus ? "-0" : "0"
-        }
-        return String(value)
-    }
-}
-
 private final class TOMLTestNode {
     enum Storage {
         case object([String: TOMLTestNode])
@@ -276,6 +216,10 @@ private final class TOMLTestNode {
         self.storage = storage
     }
 
+    convenience init(semantic values: [String: any TOMLValue]) throws {
+        self.init(.object(try values.mapValues { try Self.node(semantic: $0) }))
+    }
+
     static func object(_ entries: [String: TOMLTestNode] = [:]) -> TOMLTestNode {
         TOMLTestNode(.object(entries))
     }
@@ -286,6 +230,58 @@ private final class TOMLTestNode {
 
     static func tagged(type: String, value: String) -> TOMLTestNode {
         TOMLTestNode(.tagged(type: type, value: value))
+    }
+
+    private static func node(semantic value: any TOMLValue) throws -> TOMLTestNode {
+        switch value {
+        case let value as String:
+            return .tagged(type: "string", value: value)
+        case let value as Int64:
+            return .tagged(type: "integer", value: String(value))
+        case let value as Double:
+            return .tagged(type: "float", value: formattedFloat(value))
+        case let value as Bool:
+            return .tagged(type: "bool", value: value ? "true" : "false")
+        case let value as TOMLLocalDate:
+            return .tagged(type: "date-local", value: try TOMLDateTimeFormatter.format(value))
+        case let value as TOMLLocalTime:
+            return .tagged(type: "time-local", value: try TOMLDateTimeFormatter.format(value))
+        case let value as TOMLLocalDateTime:
+            return .tagged(
+                type: "datetime-local",
+                value: try TOMLDateTimeFormatter.format(value)
+            )
+        case let value as TOMLOffsetDateTime:
+            return .tagged(type: "datetime", value: try TOMLDateTimeFormatter.format(value))
+        case let value as TOMLArray:
+            return .array(try value.map { try node(semantic: $0) })
+        case let value as TOMLTable:
+            return .object(try value.mapValues { try node(semantic: $0) })
+        case let value as TOMLArrayOfTables:
+            return .array(
+                try value.map { entries in
+                    .object(try entries.mapValues { try node(semantic: $0) })
+                }
+            )
+        default:
+            throw SemanticValueError.unsupported(String(describing: type(of: value)))
+        }
+    }
+
+    private static func formattedFloat(_ value: Double) -> String {
+        if value.isNaN {
+            return "nan"
+        }
+        if value == .infinity {
+            return "inf"
+        }
+        if value == -.infinity {
+            return "-inf"
+        }
+        if value == 0 {
+            return value.sign == .minus ? "-0" : "0"
+        }
+        return String(value)
     }
 
     var jsonValue: TOMLTestJSONValue {
@@ -404,6 +400,10 @@ private final class TOMLTestNode {
         case emptyArrayOfTables
         case emptyPath
     }
+
+    enum SemanticValueError: Error {
+        case unsupported(String)
+    }
 }
 
 private indirect enum TOMLTestJSONValue: CustomStringConvertible {
@@ -480,7 +480,7 @@ private indirect enum TOMLTestJSONValue: CustomStringConvertible {
     ]
 
     private func dateTimesMatch(_ lhs: String, _ rhs: String) -> Bool {
-        (try? TOML.DateTimeFormatter.parse(lhs)) == (try? TOML.DateTimeFormatter.parse(rhs))
+        (try? TOMLDateTimeFormatter.parse(lhs)) == (try? TOMLDateTimeFormatter.parse(rhs))
     }
 
     private func floatsMatch(_ lhs: String, _ rhs: String) -> Bool {

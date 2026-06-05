@@ -71,10 +71,10 @@ import Testing
         #expect(scalar(rootValue("float", in: document)) as? Double == 6.022e23)
         #expect((scalar(rootValue("infinity", in: document)) as? Double)?.isInfinite == true)
         #expect((scalar(rootValue("not-a-number", in: document)) as? Double)?.isNaN == true)
-        #expect(scalar(rootValue("local-date", in: document)) is TOML.LocalDate)
-        #expect(scalar(rootValue("local-time", in: document)) is TOML.LocalTime)
-        #expect(scalar(rootValue("local-date-time", in: document)) is TOML.LocalDateTime)
-        #expect(scalar(rootValue("offset-date-time", in: document)) is TOML.OffsetDateTime)
+        #expect(scalar(rootValue("local-date", in: document)) is TOMLLocalDate)
+        #expect(scalar(rootValue("local-time", in: document)) is TOMLLocalTime)
+        #expect(scalar(rootValue("local-date-time", in: document)) is TOMLLocalDateTime)
+        #expect(scalar(rootValue("offset-date-time", in: document)) is TOMLOffsetDateTime)
     }
 
     @Test func parserParsesTomlElevenEscapes() throws {
@@ -237,7 +237,7 @@ import Testing
             return
         }
         #expect(scalar(nested[0]) as? Bool == true)
-        #expect(scalar(nested[1]) is TOML.LocalDate)
+        #expect(scalar(nested[1]) is TOMLLocalDate)
     }
 
     @Test func parserParsesMultilineNestedInlineTables() throws {
@@ -276,7 +276,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == reason
+            (error as? TMOLError)?.reason == reason
         }
     }
 
@@ -309,7 +309,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == reason
+            (error as? TMOLError)?.reason == reason
         }
     }
 
@@ -317,7 +317,7 @@ import Testing
         #expect {
             try parse("# invalid \u{0007}")
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == "control character is not allowed in comment"
+            (error as? TMOLError)?.reason == "control character is not allowed in comment"
         }
     }
 
@@ -325,7 +325,7 @@ import Testing
         #expect {
             try parse("name = true\rnext = false")
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == "carriage return must be followed by a line feed"
+            (error as? TMOLError)?.reason == "carriage return must be followed by a line feed"
         }
     }
 
@@ -333,7 +333,7 @@ import Testing
         #expect {
             try parse("value = \"\"\"\\  \rnext\"\"\"")
         } throws: { error in
-            guard let error = error as? TOML.ParseError else {
+            guard let error = error as? TMOLError else {
                 return false
             }
             return error.reason == "carriage return must be followed by a line feed"

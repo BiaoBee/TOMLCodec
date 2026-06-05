@@ -10,14 +10,13 @@ import Testing
 @testable import TOMLCodec
 
 @Suite struct TOMLCoreTests {
-    @Test func parseErrorIncludesReadableLocationAndPath() {
-        let error = TOML.ParseError(
+    @Test func parseErrorIncludesReadableLocation() {
+        let error = TMOLError(
             reason: "duplicate key",
             line: 3,
-            column: 7,
-            path: #""products"/0/"name""#
+            column: 7
         )
 
-        #expect(error.description == #"line 3, column 7: duplicate key (at "products"/0/"name")"#)
+        #expect(error.description == "line 3, column 7: duplicate key")
     }
 }

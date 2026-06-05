@@ -12,11 +12,11 @@ import Testing
 
 @Suite struct DateTimeTests {
     @Test func dateTimeValuesPreserveComponents() throws {
-        let date = TOML.LocalDate(year: 1979, month: 5, day: 27)
-        let time = TOML.LocalTime(hour: 0, minute: 32, nanosecond: 500_000_000)
-        let localDateTime = TOML.LocalDateTime(date: date, time: time)
+        let date = TOMLLocalDate(year: 1979, month: 5, day: 27)
+        let time = TOMLLocalTime(hour: 0, minute: 32, nanosecond: 500_000_000)
+        let localDateTime = TOMLLocalDateTime(date: date, time: time)
         let instant = Date(timeIntervalSince1970: 296_638_320.5)
-        let offsetDateTime = TOML.OffsetDateTime(
+        let offsetDateTime = TOMLOffsetDateTime(
             localDate: date,
             localTime: time,
             offsetMinutes: -7 * 60
@@ -55,14 +55,14 @@ import Testing
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: -7 * 60 * 60))
 
-        let localDate = TOML.LocalDate(instant, calendar: calendar)
-        let localTime = TOML.LocalTime(instant, calendar: calendar)
-        let localDateTime = TOML.LocalDateTime(instant, calendar: calendar)
-        let offsetDateTime = TOML.OffsetDateTime(instant, offsetMinutes: -7 * 60)
+        let localDate = TOMLLocalDate(instant, calendar: calendar)
+        let localTime = TOMLLocalTime(instant, calendar: calendar)
+        let localDateTime = TOMLLocalDateTime(instant, calendar: calendar)
+        let offsetDateTime = TOMLOffsetDateTime(instant, offsetMinutes: -7 * 60)
 
-        #expect(localDate == TOML.LocalDate(year: 1979, month: 5, day: 27))
-        #expect(localTime == TOML.LocalTime(hour: 0, minute: 32, nanosecond: 500_000_000))
-        #expect(localDateTime == TOML.LocalDateTime(date: localDate, time: localTime))
+        #expect(localDate == TOMLLocalDate(year: 1979, month: 5, day: 27))
+        #expect(localTime == TOMLLocalTime(hour: 0, minute: 32, nanosecond: 500_000_000))
+        #expect(localDateTime == TOMLLocalDateTime(date: localDate, time: localTime))
         #expect(offsetDateTime?.localDate == localDate)
         #expect(offsetDateTime?.localTime == localTime)
         #expect(offsetDateTime?.date == instant)
@@ -72,10 +72,10 @@ import Testing
         let instant = try #require(
             ISO8601DateFormatter().date(from: "2026-05-31T06:15:30Z")
         )
-        let offsetDateTime = try #require(TOML.OffsetDateTime(instant, offsetMinutes: 5 * 60 + 30))
+        let offsetDateTime = try #require(TOMLOffsetDateTime(instant, offsetMinutes: 5 * 60 + 30))
 
-        #expect(offsetDateTime.localDate == TOML.LocalDate(year: 2026, month: 5, day: 31))
-        #expect(offsetDateTime.localTime == TOML.LocalTime(hour: 11, minute: 45, second: 30))
+        #expect(offsetDateTime.localDate == TOMLLocalDate(year: 2026, month: 5, day: 31))
+        #expect(offsetDateTime.localTime == TOMLLocalTime(hour: 11, minute: 45, second: 30))
         #expect(offsetDateTime.offsetMinutes == 330)
         #expect(offsetDateTime.date == instant)
     }
@@ -84,10 +84,10 @@ import Testing
         let instant = try #require(
             ISO8601DateFormatter().date(from: "2026-05-31T06:15:30Z")
         )
-        let offsetDateTime = try #require(TOML.OffsetDateTime(instant, offsetMinutes: 0))
+        let offsetDateTime = try #require(TOMLOffsetDateTime(instant, offsetMinutes: 0))
 
-        #expect(offsetDateTime.localDate == TOML.LocalDate(year: 2026, month: 5, day: 31))
-        #expect(offsetDateTime.localTime == TOML.LocalTime(hour: 6, minute: 15, second: 30))
+        #expect(offsetDateTime.localDate == TOMLLocalDate(year: 2026, month: 5, day: 31))
+        #expect(offsetDateTime.localTime == TOMLLocalTime(hour: 6, minute: 15, second: 30))
         #expect(offsetDateTime.date == instant)
     }
 
@@ -101,35 +101,35 @@ import Testing
         offsetCalendar.timeZone = try #require(TimeZone(secondsFromGMT: 12 * 60 * 60))
 
         #expect(
-            TOML.LocalDateTime(instant, calendar: utcCalendar)
-                == TOML.LocalDateTime(
-                    date: TOML.LocalDate(year: 2026, month: 5, day: 31),
-                    time: TOML.LocalTime(hour: 6, minute: 15, second: 30)
+            TOMLLocalDateTime(instant, calendar: utcCalendar)
+                == TOMLLocalDateTime(
+                    date: TOMLLocalDate(year: 2026, month: 5, day: 31),
+                    time: TOMLLocalTime(hour: 6, minute: 15, second: 30)
                 )
         )
         #expect(
-            TOML.LocalDateTime(instant, calendar: offsetCalendar)
-                == TOML.LocalDateTime(
-                    date: TOML.LocalDate(year: 2026, month: 5, day: 31),
-                    time: TOML.LocalTime(hour: 18, minute: 15, second: 30)
+            TOMLLocalDateTime(instant, calendar: offsetCalendar)
+                == TOMLLocalDateTime(
+                    date: TOMLLocalDate(year: 2026, month: 5, day: 31),
+                    time: TOMLLocalTime(hour: 18, minute: 15, second: 30)
                 )
         )
     }
 
     @Test func fixedOffsetConversionRejectsUnsupportedOffset() {
         let instant = Date(timeIntervalSince1970: 0)
-        let localDateTime = TOML.LocalDateTime(
-            date: TOML.LocalDate(year: 1970, month: 1, day: 1),
-            time: TOML.LocalTime(hour: 0, minute: 0)
+        let localDateTime = TOMLLocalDateTime(
+            date: TOMLLocalDate(year: 1970, month: 1, day: 1),
+            time: TOMLLocalTime(hour: 0, minute: 0)
         )
 
-        #expect(TOML.OffsetDateTime(instant, offsetMinutes: Int.max) == nil)
+        #expect(TOMLOffsetDateTime(instant, offsetMinutes: Int.max) == nil)
         #expect(localDateTime.date(offsetMinutes: Int.max) == nil)
     }
 
     @Test func dateTimeContainersDoNotValidateRawComponents() {
-        let localDate = TOML.LocalDate(year: 2026, month: 2, day: 31)
-        let localTime = TOML.LocalTime(hour: 24, minute: 61, second: 62, nanosecond: 1_000_000_000)
+        let localDate = TOMLLocalDate(year: 2026, month: 2, day: 31)
+        let localTime = TOMLLocalTime(hour: 24, minute: 61, second: 62, nanosecond: 1_000_000_000)
 
         #expect(localDate.dateComponents == DateComponents(year: 2026, month: 2, day: 31))
         #expect(

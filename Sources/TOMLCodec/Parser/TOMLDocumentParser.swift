@@ -55,8 +55,8 @@ extension TOMLDocumentParser {
         let kind = try parseTableHeaderKind()
         cursor.skipHorizontalWhitespace()
         let keyPath = try parseKeyPath()
-        try matchTableHeaderClosingDelimiter(kind: kind, path: keyPath.description)
-        try finishStatementLine(path: keyPath.description)
+        try matchTableHeaderClosingDelimiter(kind: kind)
+        try finishStatementLine()
         return (kind, keyPath)
     }
 
@@ -69,21 +69,15 @@ extension TOMLDocumentParser {
     }
 
     /// Matches `]` or `]]` according to the opening header kind.
-    private mutating func matchTableHeaderClosingDelimiter(
-        kind: TableSection.Kind,
-        path: String
-    ) throws {
+    private mutating func matchTableHeaderClosingDelimiter(kind: TableSection.Kind) throws {
         switch kind {
         case .table:
             guard cursor.match(.rightBracket) else {
-                throw error("expected ']' after table header", path: path)
+                throw error("expected ']' after table header")
             }
         case .arrayOfTables:
             guard cursor.match(.rightBracket), cursor.match(.rightBracket) else {
-                throw error(
-                    "expected ']]' after array-of-tables header",
-                    path: path
-                )
+                throw error("expected ']]' after array-of-tables header")
             }
         }
     }
@@ -119,24 +113,23 @@ extension TOMLDocumentParser {
     private mutating func parseKeyValuePair() throws -> KeyValuePair {
         let position = cursor.scalarPosition
         let keyPath = try parseKeyPath()
-        let path = keyPath.description
-        try matchKeyValueSeparator(path: path)
-        let value = try parseAssignedValue(path: path)
-        try finishStatementLine(path: path)
+        try matchKeyValueSeparator()
+        let value = try parseAssignedValue()
+        try finishStatementLine()
         return KeyValuePair(keyPath: keyPath, value: value, position: position)
     }
 
     /// Matches the `=` between a key path and its value.
-    private mutating func matchKeyValueSeparator(path: String) throws {
+    private mutating func matchKeyValueSeparator() throws {
         guard cursor.match(.equalsSign) else {
-            throw error("expected '=' after key", path: path)
+            throw error("expected '=' after key")
         }
         cursor.skipHorizontalWhitespace()
     }
 
     /// Parses the value on the right-hand side of an assignment.
-    private mutating func parseAssignedValue(path: String) throws -> TOMLDocument.Value {
-        var valueParser = TOMLValueParser(cursor: cursor, path: path)
+    private mutating func parseAssignedValue() throws -> TOMLDocument.Value {
+        var valueParser = TOMLValueParser(cursor: cursor)
         let value = try valueParser.parseValue()
         cursor = valueParser.cursor
         return value
@@ -147,7 +140,7 @@ extension TOMLDocumentParser {
     /// Horizontal whitespace around dots and after the final component is consumed.
     /// The terminating `=` or `]` remains for the caller to validate.
     private mutating func parseKeyPath() throws -> TOMLKeyPath {
-        var keyParser = TOMLKeyParser(cursor: cursor, path: nil)
+        var keyParser = TOMLKeyParser(cursor: cursor)
         let keyPath = try keyParser.parseKeyPath()
         cursor = keyParser.cursor
         return keyPath
@@ -158,13 +151,13 @@ extension TOMLDocumentParser {
 
 extension TOMLDocumentParser {
     /// Accepts only whitespace, an optional comment, and a line ending after a statement.
-    private mutating func finishStatementLine(path: String?) throws {
+    private mutating func finishStatementLine() throws {
         cursor.skipHorizontalWhitespace()
         if try skipCommentLine() || matchNewline() {
             return
         }
         guard cursor.isAtEnd else {
-            throw error("expected newline or end of file", path: path)
+            throw error("expected newline or end of file")
         }
     }
 
@@ -209,12 +202,11 @@ extension TOMLDocumentParser {
 
 extension TOMLDocumentParser {
     /// Creates a parse error at the cursor's current position.
-    private func error(_ reason: String, path: String? = nil) -> TOML.ParseError {
-        TOML.ParseError(
+    private func error(_ reason: String) -> TMOLError {
+        TMOLError(
             reason: reason,
             line: cursor.scalarPosition.line,
-            column: cursor.scalarPosition.column,
-            path: path
+            column: cursor.scalarPosition.column
         )
     }
 }

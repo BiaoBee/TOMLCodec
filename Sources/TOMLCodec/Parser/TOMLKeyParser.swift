@@ -8,7 +8,6 @@
 /// Parses source-level TOML key paths.
 struct TOMLKeyParser {
     var cursor: TOMLCursor
-    let path: String?
 
     /// Parses a key path such as `name` or `server.database`.
     ///
@@ -44,7 +43,7 @@ struct TOMLKeyParser {
     }
 
     private mutating func parseQuotedKey() throws -> String {
-        var stringParser = TOMLStringParser(cursor: cursor, path: path)
+        var stringParser = TOMLStringParser(cursor: cursor)
         let key: String
         if cursor.current == .doubleQuote {
             key = try stringParser.parseBasicString(allowsMultiline: false)
@@ -55,12 +54,11 @@ struct TOMLKeyParser {
         return key
     }
 
-    private func error(_ reason: String) -> TOML.ParseError {
-        TOML.ParseError(
+    private func error(_ reason: String) -> TMOLError {
+        TMOLError(
             reason: reason,
             line: cursor.scalarPosition.line,
-            column: cursor.scalarPosition.column,
-            path: path
+            column: cursor.scalarPosition.column
         )
     }
 }

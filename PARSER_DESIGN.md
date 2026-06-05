@@ -11,52 +11,50 @@ Target the released [TOML 1.1 specification](https://toml.io/en/v1.1.0).
 
 ## Internal Model
 
-Keep the `TOML` namespace and date/time containers internal during this
-milestone. Defer all public API design until the composition milestone.
+Use `TOML`-prefixed top-level names for TOML-specific semantic containers.
+Defer any further public API design until the composition milestone.
 
 Add distinct TOML date/time values so local values are not collapsed into
 `Foundation.Date`. Raw component construction remains internal because
 validation belongs to the parser:
 
 ```swift
-extension TOML {
-    struct LocalDate {
-        let year: Int
-        let month: Int
-        let day: Int
-        var dateComponents: DateComponents { get }
+struct TOMLLocalDate {
+    let year: Int
+    let month: Int
+    let day: Int
+    var dateComponents: DateComponents { get }
 
-        init(_ date: Date, calendar: Calendar)
-    }
+    init(_ date: Date, calendar: Calendar)
+}
 
-    struct LocalTime {
-        let hour: Int
-        let minute: Int
-        let second: Int
-        let nanosecond: Int
-        var dateComponents: DateComponents { get }
+struct TOMLLocalTime {
+    let hour: Int
+    let minute: Int
+    let second: Int
+    let nanosecond: Int
+    var dateComponents: DateComponents { get }
 
-        init(_ date: Date, calendar: Calendar)
-    }
+    init(_ date: Date, calendar: Calendar)
+}
 
-    struct LocalDateTime {
-        let date: LocalDate
-        let time: LocalTime
-        var dateComponents: DateComponents { get }
+struct TOMLLocalDateTime {
+    let date: TOMLLocalDate
+    let time: TOMLLocalTime
+    var dateComponents: DateComponents { get }
 
-        init(_ date: Date, calendar: Calendar)
-        func date(calendar: Calendar) -> Date?
-        func date(offsetMinutes: Int) -> Date?
-    }
+    init(_ date: Date, calendar: Calendar)
+    func date(calendar: Calendar) -> Date?
+    func date(offsetMinutes: Int) -> Date?
+}
 
-    struct OffsetDateTime {
-        let localDate: LocalDate
-        let localTime: LocalTime
-        let offsetMinutes: Int
-        var date: Date? { get }
+struct TOMLOffsetDateTime {
+    let localDate: TOMLLocalDate
+    let localTime: TOMLLocalTime
+    let offsetMinutes: Int
+    var date: Date? { get }
 
-        init?(_ date: Date, offsetMinutes: Int)
-    }
+    init?(_ date: Date, offsetMinutes: Int)
 }
 ```
 
@@ -72,7 +70,7 @@ the instant with a caller-supplied `Calendar`; offset date-times use a fixed
 minute offset. A local date-time can also be resolved to an optional `Date`
 using either a caller-supplied calendar or a fixed minute offset.
 
-Add an internal `TOML.DateTimeFormatter` that parses complete TOML 1.1
+Add an internal `TOMLDateTimeFormatter` that parses complete TOML 1.1
 date-time literals into the four semantic types and renders those values as
 canonical TOML text. Parsing accepts TOML spelling variants such as omitted
 seconds, a space in place of `T`, and fractional precision beyond nanoseconds.
@@ -89,13 +87,11 @@ helper.
 Keep readable diagnostics internal:
 
 ```swift
-extension TOML {
-    struct ParseError: Error {
-        let reason: String
-        let line: Int
-        let column: Int
-        let path: String?
-    }
+struct TOMLParseError: Error {
+    let reason: String
+    let line: Int
+    let column: Int
+    let path: String?
 }
 ```
 
@@ -140,10 +136,10 @@ extension TOMLDocument {
         case integer(Int64)
         case float(Double)
         case boolean(Bool)
-        case localDate(TOML.LocalDate)
-        case localTime(TOML.LocalTime)
-        case localDateTime(TOML.LocalDateTime)
-        case offsetDateTime(TOML.OffsetDateTime)
+        case localDate(TOMLLocalDate)
+        case localTime(TOMLLocalTime)
+        case localDateTime(TOMLLocalDateTime)
+        case offsetDateTime(TOMLOffsetDateTime)
         case array([Value])
         case inlineTable([KeyValuePair])
     }

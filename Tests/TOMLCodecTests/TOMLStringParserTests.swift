@@ -79,7 +79,7 @@ import Testing
         #expect {
             try parseBasicString(source)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == reason
+            (error as? TMOLError)?.reason == reason
         }
     }
 
@@ -87,7 +87,7 @@ import Testing
         #expect {
             try parseBasicString("\"" + "\\")
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == "unterminated escape sequence"
+            (error as? TMOLError)?.reason == "unterminated escape sequence"
         }
     }
 
@@ -104,7 +104,7 @@ import Testing
         #expect {
             try parseLiteralString(source)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == reason
+            (error as? TMOLError)?.reason == reason
         }
     }
 
@@ -112,12 +112,12 @@ import Testing
         #expect {
             try parseBasicString("\"\"\"value\"\"\"", allowsMultiline: false)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == "multiline quoted keys are not allowed"
+            (error as? TMOLError)?.reason == "multiline quoted keys are not allowed"
         }
         #expect {
             try parseLiteralString("'''value'''", allowsMultiline: false)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == "multiline quoted keys are not allowed"
+            (error as? TMOLError)?.reason == "multiline quoted keys are not allowed"
         }
     }
 
@@ -125,7 +125,7 @@ import Testing
         _ source: String,
         allowsMultiline: Bool = true
     ) throws -> (value: String, cursor: TOMLCursor) {
-        var parser = TOMLStringParser(cursor: TOMLCursor(source), path: nil)
+        var parser = TOMLStringParser(cursor: TOMLCursor(source))
         let value = try parser.parseBasicString(allowsMultiline: allowsMultiline)
         return (value, parser.cursor)
     }
@@ -134,7 +134,7 @@ import Testing
         _ source: String,
         allowsMultiline: Bool = true
     ) throws -> (value: String, cursor: TOMLCursor) {
-        var parser = TOMLStringParser(cursor: TOMLCursor(source), path: nil)
+        var parser = TOMLStringParser(cursor: TOMLCursor(source))
         let value = try parser.parseLiteralString(allowsMultiline: allowsMultiline)
         return (value, parser.cursor)
     }

@@ -77,13 +77,13 @@ import Testing
             return
         }
 
-        #expect(localDate == TOML.LocalDate(year: 1979, month: 5, day: 27))
-        #expect(localTime == TOML.LocalTime(hour: 7, minute: 32))
+        #expect(localDate == TOMLLocalDate(year: 1979, month: 5, day: 27))
+        #expect(localTime == TOMLLocalTime(hour: 7, minute: 32))
         #expect(
             localDateTime
-                == TOML.LocalDateTime(
-                    date: TOML.LocalDate(year: 1979, month: 5, day: 27),
-                    time: TOML.LocalTime(hour: 7, minute: 32)
+                == TOMLLocalDateTime(
+                    date: TOMLLocalDate(year: 1979, month: 5, day: 27),
+                    time: TOMLLocalTime(hour: 7, minute: 32)
                 )
         )
         #expect(offsetDateTime.offsetMinutes == 0)
@@ -114,7 +114,7 @@ import Testing
             Issue.record("expected local date")
             return
         }
-        #expect(date == TOML.LocalDate(year: 1979, month: 5, day: 27))
+        #expect(date == TOMLLocalDate(year: 1979, month: 5, day: 27))
     }
 
     @Test func valueParserParsesEmptyCollections() throws {
@@ -201,17 +201,16 @@ import Testing
         expectError(source, reason: reason)
     }
 
-    @Test func valueParserReportsPathAndLocation() {
+    @Test func valueParserReportsLocation() {
         #expect {
-            try parse("[1,\n  01]", path: #""settings""#)
+            try parse("[1,\n  01]")
         } throws: { error in
-            guard let error = error as? TOML.ParseError else {
+            guard let error = error as? TMOLError else {
                 return false
             }
             return error.reason == "decimal integer must not contain a leading zero"
                 && error.line == 2
                 && error.column == 5
-                && error.path == #""settings""#
         }
     }
 
@@ -223,10 +222,9 @@ import Testing
 
     private func parse(
         _ source: String,
-        terminatingAt terminators: Set<Unicode.Scalar> = [],
-        path: String? = nil
+        terminatingAt terminators: Set<Unicode.Scalar> = []
     ) throws -> (value: TOMLDocument.Value, cursor: TOMLCursor) {
-        var parser = TOMLValueParser(cursor: TOMLCursor(source), path: path)
+        var parser = TOMLValueParser(cursor: TOMLCursor(source))
         let value = try parser.parseValue(terminatingAt: terminators)
         return (value, parser.cursor)
     }
@@ -235,7 +233,7 @@ import Testing
         #expect {
             try parse(source)
         } throws: { error in
-            (error as? TOML.ParseError)?.reason == reason
+            (error as? TMOLError)?.reason == reason
         }
     }
 
