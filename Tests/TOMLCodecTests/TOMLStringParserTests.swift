@@ -9,8 +9,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLStringParserTests {
-    @Test func stringParserParsesBasicStringsAndEscapes() throws {
+@Suite("TOML string parser tests")
+struct TOMLStringParserTests {
+    @Test("Parse basic string escapes")
+    func parseBasicStringEscapes() throws {
         let cases = [
             ("\"\"", ""),
             ("\"plain\"", "plain"),
@@ -26,7 +28,8 @@ import Testing
         }
     }
 
-    @Test func stringParserParsesLiteralStringsVerbatim() throws {
+    @Test("Parse literal strings verbatim")
+    func parseLiteralStringsVerbatim() throws {
         let cases = [
             ("''", ""),
             ("'plain'", "plain"),
@@ -39,43 +42,49 @@ import Testing
         }
     }
 
-    @Test func stringParserNormalizesAndFoldsMultilineBasicStrings() throws {
+    @Test("Fold multiline basic strings")
+    func foldMultilineBasicStrings() throws {
         let source = "\"\"\"\r\none \\\r\n  two \\\n \n  three\r\n\"\"\""
 
         #expect(try parseBasicString(source).value == "one two three\n")
     }
 
-    @Test func stringParserNormalizesMultilineLiteralStringNewlines() throws {
+    @Test("Normalize multiline literal string newlines")
+    func normalizeMultilineLiteralStringNewlines() throws {
         let source = "'''\r\none\r\ntwo\n'''"
 
         #expect(try parseLiteralString(source).value == "one\ntwo\n")
     }
 
-    @Test func stringParserPreservesQuotesBeforeMultilineClosingDelimiter() throws {
+    @Test("Keep quotes before multiline closing delimiter")
+    func keepQuotesBeforeMultilineClosingDelimiter() throws {
         #expect(try parseBasicString("\"\"\"two quotes: \"\"\"\"\"").value == "two quotes: \"\"")
         #expect(try parseLiteralString("'''two quotes: '''''").value == "two quotes: ''")
     }
 
-    @Test func stringParserLeavesFollowingInputForCaller() throws {
+    @Test("Stop after parsed string")
+    func stopAfterParsedString() throws {
         let parsed = try parseBasicString("\"value\"remaining")
 
         #expect(parsed.value == "value")
         #expect(parsed.cursor.current == "r")
     }
 
-    @Test(arguments: [
-        ("\"line\nbreak\"", "basic string must end before newline"),
-        ("\"unterminated", "unterminated basic string"),
-        ("\"\"\"unterminated", "unterminated multiline basic string"),
-        (#""\q""#, "invalid escape sequence"),
-        (#""\x1""#, "unicode escape requires 2 hexadecimal digits"),
-        (#""\uD800""#, "unicode escape is not a valid scalar"),
-        ("\"\u{0007}\"", "control character is not allowed in basic string"),
-        ("\"\"\"\u{000B}\"\"\"", "control character is not allowed in multiline basic string"),
-        ("\"\"\"text\"\"\"\"\"\"", "multiline string delimiter contains too many quotes"),
-        ("\"\"\"text\r\"\"\"", "carriage return must be followed by a line feed"),
-    ])
-    func stringParserRejectsInvalidBasicStrings(source: String, reason: String) {
+    @Test(
+        "Reject invalid basic strings",
+        arguments: [
+            ("\"line\nbreak\"", "basic string must end before newline"),
+            ("\"unterminated", "unterminated basic string"),
+            ("\"\"\"unterminated", "unterminated multiline basic string"),
+            (#""\q""#, "invalid escape sequence"),
+            (#""\x1""#, "unicode escape requires 2 hexadecimal digits"),
+            (#""\uD800""#, "unicode escape is not a valid scalar"),
+            ("\"\u{0007}\"", "control character is not allowed in basic string"),
+            ("\"\"\"\u{000B}\"\"\"", "control character is not allowed in multiline basic string"),
+            ("\"\"\"text\"\"\"\"\"\"", "multiline string delimiter contains too many quotes"),
+            ("\"\"\"text\r\"\"\"", "carriage return must be followed by a line feed"),
+        ])
+    func rejectInvalidBasicStrings(source: String, reason: String) {
         #expect {
             try parseBasicString(source)
         } throws: { error in
@@ -83,7 +92,8 @@ import Testing
         }
     }
 
-    @Test func stringParserRejectsUnterminatedEscapeSequence() {
+    @Test("Reject unterminated escape sequence")
+    func rejectUnterminatedEscapeSequence() {
         #expect {
             try parseBasicString("\"" + "\\")
         } throws: { error in
@@ -91,16 +101,18 @@ import Testing
         }
     }
 
-    @Test(arguments: [
-        ("'line\nbreak'", "literal string must end before newline"),
-        ("'unterminated", "unterminated literal string"),
-        ("'''unterminated", "unterminated multiline literal string"),
-        ("'\u{0007}'", "control character is not allowed in literal string"),
-        ("'''\u{000B}'''", "control character is not allowed in multiline literal string"),
-        ("'''text''''''", "multiline string delimiter contains too many quotes"),
-        ("'''text\r'''", "carriage return must be followed by a line feed"),
-    ])
-    func stringParserRejectsInvalidLiteralStrings(source: String, reason: String) {
+    @Test(
+        "Reject invalid literal strings",
+        arguments: [
+            ("'line\nbreak'", "literal string must end before newline"),
+            ("'unterminated", "unterminated literal string"),
+            ("'''unterminated", "unterminated multiline literal string"),
+            ("'\u{0007}'", "control character is not allowed in literal string"),
+            ("'''\u{000B}'''", "control character is not allowed in multiline literal string"),
+            ("'''text''''''", "multiline string delimiter contains too many quotes"),
+            ("'''text\r'''", "carriage return must be followed by a line feed"),
+        ])
+    func rejectInvalidLiteralStrings(source: String, reason: String) {
         #expect {
             try parseLiteralString(source)
         } throws: { error in
@@ -108,7 +120,8 @@ import Testing
         }
     }
 
-    @Test func stringParserRejectsMultilineQuotedKeys() {
+    @Test("Reject multiline quoted keys")
+    func rejectMultilineQuotedKeys() {
         #expect {
             try parseBasicString("\"\"\"value\"\"\"", allowsMultiline: false)
         } throws: { error in

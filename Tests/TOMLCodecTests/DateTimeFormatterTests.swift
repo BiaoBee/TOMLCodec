@@ -9,8 +9,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct DateTimeFormatterTests {
-    @Test func dateTimeFormatterParsesEachTomlDateTimeType() throws {
+@Suite("TOML date-time formatter tests")
+struct DateTimeFormatterTests {
+    @Test("Parse date-time types")
+    func parseDateTimeTypes() throws {
         let offsetDateTime = try #require(
             offsetDateTime(
                 try TOMLDateTimeFormatter.parse("1979-05-27T00:32:00.999999-07:00")
@@ -33,7 +35,8 @@ import Testing
         #expect(localTime == TOMLLocalTime(hour: 7, minute: 32))
     }
 
-    @Test func dateTimeFormatterAcceptsTomlElevenVariants() throws {
+    @Test("Parse TOML 1.1 date-time variants")
+    func parseToml11DateTimeVariants() throws {
         let offsetDateTime = try #require(
             offsetDateTime(try TOMLDateTimeFormatter.parse("1979-05-27 07:32z"))
         )
@@ -50,7 +53,8 @@ import Testing
         #expect(localTime.second == 0)
     }
 
-    @Test func dateTimeFormatterTruncatesFractionalSecondsToNanoseconds() throws {
+    @Test("Truncate fractional seconds to nanoseconds")
+    func truncateFractionalSecondsToNanoseconds() throws {
         let localTime = try #require(
             localTime(try TOMLDateTimeFormatter.parse("00:32:00.1234567899"))
         )
@@ -58,7 +62,8 @@ import Testing
         #expect(localTime.nanosecond == 123_456_789)
     }
 
-    @Test func dateTimeFormatterParsesFractionalSecondPrecision() throws {
+    @Test("Parse fractional-second precision")
+    func parseFractionalSecondPrecision() throws {
         let cases = [
             ("00:00:00.1", 100_000_000, "00:00:00.1"),
             ("00:00:00.000000001", 1, "00:00:00.000000001"),
@@ -75,7 +80,8 @@ import Testing
         }
     }
 
-    @Test func dateTimeFormatterPreservesYearZero() throws {
+    @Test("Format year zero")
+    func formatYearZero() throws {
         let localDate = try #require(
             localDate(try TOMLDateTimeFormatter.parse("0000-02-29"))
         )
@@ -91,7 +97,8 @@ import Testing
         #expect(try TOMLDateTimeFormatter.format(offsetDateTime) == "0000-12-31T23:59:59Z")
     }
 
-    @Test func dateTimeFormatterValidatesGregorianLeapYears() throws {
+    @Test("Validate Gregorian leap years")
+    func validateGregorianLeapYears() throws {
         let validDates = ["0000-02-29", "2000-02-29", "2024-02-29", "9999-12-31"]
         let invalidDates = ["1900-02-29", "2023-02-29", "9999-02-29"]
 
@@ -105,7 +112,8 @@ import Testing
         }
     }
 
-    @Test func dateTimeFormatterNormalizesOffsets() throws {
+    @Test("Normalize UTC offsets")
+    func normalizeUTCOffsets() throws {
         let cases = [
             ("1979-05-27T07:32:00Z", 0, "1979-05-27T07:32:00Z"),
             ("1979-05-27T07:32:00z", 0, "1979-05-27T07:32:00Z"),
@@ -124,7 +132,8 @@ import Testing
         }
     }
 
-    @Test func dateTimeFormatterPreservesLeapSeconds() throws {
+    @Test("Format leap seconds")
+    func formatLeapSeconds() throws {
         let localTime = try #require(
             localTime(try TOMLDateTimeFormatter.parse("23:59:60.5"))
         )
@@ -141,7 +150,8 @@ import Testing
         #expect(try TOMLDateTimeFormatter.format(offsetDateTime) == "1990-12-31T15:59:60-08:00")
     }
 
-    @Test func dateTimeFormatterProducesCanonicalText() throws {
+    @Test("Format canonical TOML text")
+    func formatCanonicalTomlText() throws {
         #expect(
             try TOMLDateTimeFormatter.format(TOMLLocalDate(year: 1979, month: 5, day: 27))
                 == "1979-05-27"
@@ -183,7 +193,8 @@ import Testing
         )
     }
 
-    @Test func dateTimeFormatterRoundTripsValues() throws {
+    @Test("Round-trip date-time values")
+    func roundTripDateTimeValues() throws {
         let values: [TOMLDateTimeFormatter.Value] = [
             .localDate(TOMLLocalDate(year: 2024, month: 2, day: 29)),
             .localTime(TOMLLocalTime(hour: 23, minute: 59, second: 59, nanosecond: 123_456_789)),
@@ -218,7 +229,8 @@ import Testing
         }
     }
 
-    @Test func dateTimeFormatterRejectsInvalidLiterals() {
+    @Test("Reject invalid date-time literals")
+    func rejectInvalidDateTimeLiterals() {
         let values = [
             "",
             "000-01-01",
@@ -250,7 +262,8 @@ import Testing
         }
     }
 
-    @Test func dateTimeFormatterRejectsInvalidConstructedValues() {
+    @Test("Reject invalid constructed date-time values")
+    func rejectInvalidConstructedDateTimeValues() {
         #expect(throws: TOMLDateTimeFormatError.self) {
             try TOMLDateTimeFormatter.format(TOMLLocalDate(year: -1, month: 1, day: 1))
         }

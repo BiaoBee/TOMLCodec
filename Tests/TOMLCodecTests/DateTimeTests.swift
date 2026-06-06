@@ -10,8 +10,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct DateTimeTests {
-    @Test func dateTimeValuesPreserveComponents() throws {
+@Suite("TOML date-time value tests")
+struct DateTimeTests {
+    @Test("Store date-time components")
+    func storeDateTimeComponents() throws {
         let date = TOMLLocalDate(year: 1979, month: 5, day: 27)
         let time = TOMLLocalTime(hour: 0, minute: 32, nanosecond: 500_000_000)
         let localDateTime = TOMLLocalDateTime(date: date, time: time)
@@ -50,7 +52,8 @@ import Testing
         #expect(offsetDateTime.offsetMinutes == -420)
     }
 
-    @Test func dateTimeValuesInitializeFromFoundationDate() throws {
+    @Test("Initialize values from Foundation Date")
+    func initializeValuesFromFoundationDate() throws {
         let instant = Date(timeIntervalSince1970: 296_638_320.5)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(secondsFromGMT: -7 * 60 * 60))
@@ -68,7 +71,8 @@ import Testing
         #expect(offsetDateTime?.date == instant)
     }
 
-    @Test func offsetDateTimeSupportsPositiveFractionalHourOffset() throws {
+    @Test("Apply positive fractional-hour offsets")
+    func applyPositiveFractionalHourOffsets() throws {
         let instant = try #require(
             ISO8601DateFormatter().date(from: "2026-05-31T06:15:30Z")
         )
@@ -80,7 +84,8 @@ import Testing
         #expect(offsetDateTime.date == instant)
     }
 
-    @Test func offsetDateTimeSupportsUTCOffset() throws {
+    @Test("Apply UTC offset")
+    func applyUTCOffset() throws {
         let instant = try #require(
             ISO8601DateFormatter().date(from: "2026-05-31T06:15:30Z")
         )
@@ -91,7 +96,8 @@ import Testing
         #expect(offsetDateTime.date == instant)
     }
 
-    @Test func localDateTimeUsesCalendarTimeZone() throws {
+    @Test("Initialize local date-time with calendar time zone")
+    func initializeLocalDateTimeWithCalendarTimeZone() throws {
         let instant = try #require(
             ISO8601DateFormatter().date(from: "2026-05-31T06:15:30Z")
         )
@@ -116,7 +122,8 @@ import Testing
         )
     }
 
-    @Test func fixedOffsetConversionRejectsUnsupportedOffset() {
+    @Test("Reject unsupported fixed offsets")
+    func rejectUnsupportedFixedOffsets() {
         let instant = Date(timeIntervalSince1970: 0)
         let localDateTime = TOMLLocalDateTime(
             date: TOMLLocalDate(year: 1970, month: 1, day: 1),
@@ -127,7 +134,8 @@ import Testing
         #expect(localDateTime.date(offsetMinutes: Int.max) == nil)
     }
 
-    @Test func dateTimeContainersDoNotValidateRawComponents() {
+    @Test("Expose raw invalid components")
+    func exposeRawInvalidComponents() {
         let localDate = TOMLLocalDate(year: 2026, month: 2, day: 31)
         let localTime = TOMLLocalTime(hour: 24, minute: 61, second: 62, nanosecond: 1_000_000_000)
 

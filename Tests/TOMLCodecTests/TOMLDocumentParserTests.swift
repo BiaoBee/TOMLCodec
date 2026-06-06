@@ -1,5 +1,5 @@
 //
-//  ParserTests.swift
+//  TOMLDocumentParserTests.swift
 //  TOMLCodecTests
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -9,8 +9,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct ParserTests {
-    @Test func parserPreservesRootValuesInSourceOrder() throws {
+@Suite("TOML document parser tests")
+struct TOMLDocumentParserTests {
+    @Test("Parse root values in source order")
+    func parseRootValuesInSourceOrder() throws {
         let document = try parse(
             """
               # comment
@@ -29,7 +31,8 @@ import Testing
         #expect(scalar(document.rootKeyValues[2].value) as? Int64 == 11)
     }
 
-    @Test func parserParsesEveryScalarFamily() throws {
+    @Test("Parse scalar value families")
+    func parseScalarValueFamilies() throws {
         let document = try parse(
             #"""
             basic = "line\nbreak"
@@ -77,7 +80,8 @@ import Testing
         #expect(scalar(rootValue("offset-date-time", in: document)) is TOMLOffsetDateTime)
     }
 
-    @Test func parserParsesTomlElevenEscapes() throws {
+    @Test("Parse TOML 1.1 string escapes")
+    func parseToml11StringEscapes() throws {
         let document = try parse(
             #"""
             value = "\b\t\n\f\r\e\"\x41\u03B1\U0001F600\\"
@@ -89,7 +93,8 @@ import Testing
                 == "\u{0008}\t\n\u{000C}\r\u{001B}\"Aα😀\\")
     }
 
-    @Test func parserParsesNumericBoundariesAndUnderscores() throws {
+    @Test("Parse numeric boundaries and underscores")
+    func parseNumericBoundariesAndUnderscores() throws {
         let document = try parse(
             """
             minimum = -9223372036854775808
@@ -109,7 +114,8 @@ import Testing
         #expect(scalar(rootValue("exponent", in: document)) as? Double == 5e22)
     }
 
-    @Test func parserPreservesQuotesInsideMultilineStrings() throws {
+    @Test("Parse quotes inside multiline strings")
+    func parseQuotesInsideMultilineStrings() throws {
         let document = try parse(
             #"""
             basic = """two quotes: """""
@@ -121,7 +127,8 @@ import Testing
         #expect(scalar(rootValue("literal", in: document)) as? String == "two quotes: ''")
     }
 
-    @Test func parserPreservesDottedAndQuotedKeyPaths() throws {
+    @Test("Parse dotted and quoted key paths")
+    func parseDottedAndQuotedKeyPaths() throws {
         let document = try parse(
             #"""
             physical.color = "orange"
@@ -144,7 +151,8 @@ import Testing
         )
     }
 
-    @Test func parserPreservesOrderedTableSectionsAndPositions() throws {
+    @Test("Parse table sections with positions")
+    func parseTableSectionsWithPositions() throws {
         let document = try parse(
             """
             title = "example"
@@ -172,7 +180,8 @@ import Testing
         #expect(document.sections[2].keyPath.components == ["servers", "api.internal"])
     }
 
-    @Test func parserPreservesSemanticConflictsForLaterComposition() throws {
+    @Test("Parse semantic conflicts for composition")
+    func parseSemanticConflictsForComposition() throws {
         let document = try parse(
             """
             name = "first"
@@ -191,7 +200,8 @@ import Testing
         #expect(document.sections.map(\.keyValues.count) == [1, 1])
     }
 
-    @Test func parserPreservesEmptySectionsAndContextualHeaderDetection() throws {
+    @Test("Parse empty sections and contextual headers")
+    func parseEmptySectionsAndContextualHeaders() throws {
         let document = try parse(
             """
             values = [1, 2]
@@ -214,7 +224,8 @@ import Testing
         #expect(document.sections.map(\.keyValues.count) == [0, 0, 0])
     }
 
-    @Test func parserParsesMixedNestedMultilineArrays() throws {
+    @Test("Parse mixed nested multiline arrays")
+    func parseMixedNestedMultilineArrays() throws {
         let document = try parse(
             """
             values = [
@@ -240,7 +251,8 @@ import Testing
         #expect(scalar(nested[1]) is TOMLLocalDate)
     }
 
-    @Test func parserParsesMultilineNestedInlineTables() throws {
+    @Test("Parse multiline nested inline tables")
+    func parseMultilineNestedInlineTables() throws {
         let document = try parse(
             """
             contact = {
@@ -264,15 +276,17 @@ import Testing
         #expect(scalar(address[0].value) as? String == "Auckland")
     }
 
-    @Test(arguments: [
-        ("[]", "expected bare key"),
-        ("[server", "expected ']' after table header"),
-        ("[[server]", "expected ']]' after array-of-tables header"),
-        ("[server] trailing", "expected newline or end of file"),
-        (#"["server]"#, "unterminated basic string"),
-        (#"["""server"""]"#, "multiline quoted keys are not allowed"),
-    ])
-    func parserRejectsInvalidTableHeaders(source: String, reason: String) {
+    @Test(
+        "Reject invalid table headers",
+        arguments: [
+            ("[]", "expected bare key"),
+            ("[server", "expected ']' after table header"),
+            ("[[server]", "expected ']]' after array-of-tables header"),
+            ("[server] trailing", "expected newline or end of file"),
+            (#"["server]"#, "unterminated basic string"),
+            (#"["""server"""]"#, "multiline quoted keys are not allowed"),
+        ])
+    func rejectInvalidTableHeaders(source: String, reason: String) {
         #expect {
             try parse(source)
         } throws: { error in
@@ -280,32 +294,34 @@ import Testing
         }
     }
 
-    @Test(arguments: [
-        ("= 1", "expected bare key"),
-        ("name 1", "expected '=' after key"),
-        ("name =", "expected value"),
-        ("name = 1 extra", "invalid bare value"),
-        ("name = 01", "decimal integer must not contain a leading zero"),
-        ("name = 1__0", "invalid bare value"),
-        ("name = 9223372036854775808", "integer is outside the Int64 range"),
-        ("name = 0x", "invalid integer"),
-        ("name = 0x_1", "invalid integer"),
-        ("name = +0x1", "invalid bare value"),
-        ("name = 1.", "invalid float fraction"),
-        ("name = .1", "invalid bare value"),
-        ("name = 1e", "invalid float exponent"),
-        ("name = 1e_2", "invalid float exponent"),
-        ("name = 00.1", "float integer part must not contain a leading zero"),
-        (#"name = "\q""#, "invalid escape sequence"),
-        (#"name = "\U00110000""#, "unicode escape is not a valid scalar"),
-        ("name = 2023-02-29", "invalid date-time: day is invalid for the month"),
-        ("value = [1 2]", "invalid bare value"),
-        ("value = [1", "unterminated array"),
-        ("value = { key = 1", "unterminated inline table"),
-        ("value = { key = }", "expected value"),
-        ("value = { key =\n1 }", "expected value"),
-    ])
-    func parserRejectsInvalidDocuments(source: String, reason: String) {
+    @Test(
+        "Reject invalid documents",
+        arguments: [
+            ("= 1", "expected bare key"),
+            ("name 1", "expected '=' after key"),
+            ("name =", "expected value"),
+            ("name = 1 extra", "invalid bare value"),
+            ("name = 01", "decimal integer must not contain a leading zero"),
+            ("name = 1__0", "invalid bare value"),
+            ("name = 9223372036854775808", "integer is outside the Int64 range"),
+            ("name = 0x", "invalid integer"),
+            ("name = 0x_1", "invalid integer"),
+            ("name = +0x1", "invalid bare value"),
+            ("name = 1.", "invalid float fraction"),
+            ("name = .1", "invalid bare value"),
+            ("name = 1e", "invalid float exponent"),
+            ("name = 1e_2", "invalid float exponent"),
+            ("name = 00.1", "float integer part must not contain a leading zero"),
+            (#"name = "\q""#, "invalid escape sequence"),
+            (#"name = "\U00110000""#, "unicode escape is not a valid scalar"),
+            ("name = 2023-02-29", "invalid date-time: day is invalid for the month"),
+            ("value = [1 2]", "invalid bare value"),
+            ("value = [1", "unterminated array"),
+            ("value = { key = 1", "unterminated inline table"),
+            ("value = { key = }", "expected value"),
+            ("value = { key =\n1 }", "expected value"),
+        ])
+    func rejectInvalidDocuments(source: String, reason: String) {
         #expect {
             try parse(source)
         } throws: { error in
@@ -313,7 +329,8 @@ import Testing
         }
     }
 
-    @Test func parserRejectsControlCharacterInComment() {
+    @Test("Reject comment control characters")
+    func rejectCommentControlCharacters() {
         #expect {
             try parse("# invalid \u{0007}")
         } throws: { error in
@@ -321,7 +338,8 @@ import Testing
         }
     }
 
-    @Test func parserRejectsStandaloneCarriageReturn() {
+    @Test("Reject standalone carriage returns")
+    func rejectStandaloneCarriageReturns() {
         #expect {
             try parse("name = true\rnext = false")
         } throws: { error in
@@ -329,7 +347,8 @@ import Testing
         }
     }
 
-    @Test func parserRejectsStandaloneCarriageReturnInFoldedMultilineString() {
+    @Test("Reject standalone carriage returns in folded multiline strings")
+    func rejectStandaloneCarriageReturnsInFoldedMultilineStrings() {
         #expect {
             try parse("value = \"\"\"\\  \rnext\"\"\"")
         } throws: { error in

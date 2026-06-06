@@ -1,5 +1,5 @@
 //
-//  LocalTime.swift
+//  TOMLLocalTime.swift
 //  TOMLCodec
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -24,7 +24,7 @@ public struct TOMLLocalTime: Equatable, Hashable, Sendable {
     /// The fractional second, truncated to nanosecond precision.
     public let nanosecond: Int
 
-    public init(hour: Int, minute: Int, second: Int = 0, nanosecond: Int = 0) {
+    init(hour: Int, minute: Int, second: Int = 0, nanosecond: Int = 0) {
         self.hour = hour
         self.minute = minute
         self.second = second
@@ -32,7 +32,7 @@ public struct TOMLLocalTime: Equatable, Hashable, Sendable {
     }
 
     /// Creates a local time from an absolute instant interpreted by a calendar.
-    public init(_ date: Date, calendar: Calendar) {
+    init(_ date: Date, calendar: Calendar) {
         self.init(
             hour: calendar.component(.hour, from: date),
             minute: calendar.component(.minute, from: date),

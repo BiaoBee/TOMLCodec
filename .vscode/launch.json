@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "name": "Debug TOMLCodec Tests",
+            "program": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/swift/pm/swiftpm-testing-helper",
+            "args": [
+                "--test-bundle-path",
+                "${workspaceFolder}/.build/debug/TOMLCodecPackageTests.xctest/Contents/MacOS/TOMLCodecPackageTests",
+                "--testing-library",
+                "swift-testing",
+                "--enable-swift-testing"
+            ],
+            "env": {
+                "DYLD_FRAMEWORK_PATH": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks"
+            },
+            "cwd": "${workspaceFolder}",
+            "preLaunchTask": "swift: Build Tests"
+        }
+    ]
+}

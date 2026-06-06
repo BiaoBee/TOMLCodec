@@ -1,5 +1,5 @@
 //
-//  Parser.swift
+//  TOMLError.swift
 //  TOMLCodec
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -25,6 +25,6 @@ public struct TOMLError: Error, Equatable, Sendable, CustomStringConvertible {
 
     /// A human-readable summary of the error and its location.
     public var description: String {
-        "line \(line), column \(column): \(reason)"
+        "TOML Error: line \(line), column \(column): \(reason)"
     }
 }

@@ -9,8 +9,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLSemanticComposerTests {
-    @Test func composerBuildsRootTablesAndArraysOfTables() throws {
+@Suite("TOML semantic composer tests")
+struct TOMLSemanticComposerTests {
+    @Test("Compose root tables and arrays of tables")
+    func composeRootTablesAndArraysOfTables() throws {
         let document = try compose(
             """
             title = "example"
@@ -44,7 +46,8 @@ import Testing
         #expect(fruits[1]["name"] as? String == "banana")
     }
 
-    @Test func composerAllowsImplicitParentTableDeclaration() throws {
+    @Test("Compose explicit declarations of implicit parent tables")
+    func composeExplicitDeclarationsOfImplicitParentTables() throws {
         let document = try compose(
             """
             [a.b.c]
@@ -62,7 +65,8 @@ import Testing
         #expect(c["answer"] as? Int64 == 42)
     }
 
-    @Test func composerAllowsDottedKeysToExtendDottedParents() throws {
+    @Test("Compose dotted keys under dotted parents")
+    func composeDottedKeysUnderDottedParents() throws {
         let document = try compose(
             """
             owner.name = "Tom"
@@ -75,7 +79,8 @@ import Testing
         #expect(owner["email"] as? String == "tom@example.com")
     }
 
-    @Test func composerAllowsInlineDottedKeysWithinSameInlineTable() throws {
+    @Test("Compose inline dotted keys in one inline table")
+    func composeInlineDottedKeysInOneInlineTable() throws {
         let document = try compose(
             """
             profile = { owner.name = "Tom", owner.email = "tom@example.com" }
@@ -88,7 +93,8 @@ import Testing
         #expect(owner["email"] as? String == "tom@example.com")
     }
 
-    @Test func composerAppendsNestedArrayOfTablesToLatestParent() throws {
+    @Test("Append nested arrays of tables to latest parent")
+    func appendNestedArraysOfTablesToLatestParent() throws {
         let document = try compose(
             """
             [[fruits]]
@@ -117,130 +123,132 @@ import Testing
         #expect(bananaVarieties[0]["name"] as? String == "cavendish")
     }
 
-    @Test(arguments: [
-        (
-            """
-            name = "first"
-            name = "second"
-            """,
-            "duplicate key"
-        ),
-        (
-            """
-            owner.name = "Tom"
-            owner.name = "Thomas"
-            """,
-            "duplicate key"
-        ),
-        (
-            """
-            a = 1
-            a.b = 2
-            """,
-            "key path conflicts with existing value"
-        ),
-        (
-            """
-            a = 1
+    @Test(
+        "Reject semantic conflicts",
+        arguments: [
+            (
+                """
+                name = "first"
+                name = "second"
+                """,
+                "duplicate key"
+            ),
+            (
+                """
+                owner.name = "Tom"
+                owner.name = "Thomas"
+                """,
+                "duplicate key"
+            ),
+            (
+                """
+                a = 1
+                a.b = 2
+                """,
+                "key path conflicts with existing value"
+            ),
+            (
+                """
+                a = 1
 
-            [a]
-            b = 2
-            """,
-            "table conflicts with existing value"
-        ),
-        (
-            """
-            [server]
-            port = 8080
+                [a]
+                b = 2
+                """,
+                "table conflicts with existing value"
+            ),
+            (
+                """
+                [server]
+                port = 8080
 
-            [server]
-            port = 9090
-            """,
-            "table is already defined"
-        ),
-        (
-            """
-            a.b.c = 1
+                [server]
+                port = 9090
+                """,
+                "table is already defined"
+            ),
+            (
+                """
+                a.b.c = 1
 
-            [a.b]
-            d = 2
-            """,
-            "table is already defined"
-        ),
-        (
-            """
-            a = { b = 1, b = 2 }
-            """,
-            "duplicate key"
-        ),
-        (
-            """
-            a = { b.c = 1, b.c = 2 }
-            """,
-            "duplicate key"
-        ),
-        (
-            """
-            a = { b = 1, b.c = 2 }
-            """,
-            "key path conflicts with existing value"
-        ),
-        (
-            """
-            a = { b = 1 }
-            a.c = 2
-            """,
-            "inline table cannot be extended"
-        ),
-        (
-            """
-            a = { b.c = 1 }
-            a.b.d = 2
-            """,
-            "inline table cannot be extended"
-        ),
-        (
-            """
-            [a.b]
-            c = 1
+                [a.b]
+                d = 2
+                """,
+                "table is already defined"
+            ),
+            (
+                """
+                a = { b = 1, b = 2 }
+                """,
+                "duplicate key"
+            ),
+            (
+                """
+                a = { b.c = 1, b.c = 2 }
+                """,
+                "duplicate key"
+            ),
+            (
+                """
+                a = { b = 1, b.c = 2 }
+                """,
+                "key path conflicts with existing value"
+            ),
+            (
+                """
+                a = { b = 1 }
+                a.c = 2
+                """,
+                "inline table cannot be extended"
+            ),
+            (
+                """
+                a = { b.c = 1 }
+                a.b.d = 2
+                """,
+                "inline table cannot be extended"
+            ),
+            (
+                """
+                [a.b]
+                c = 1
 
-            [a]
-            b.d = 2
-            """,
-            "dotted key cannot extend an explicitly defined table"
-        ),
-        (
-            """
-            [a]
-            b = 1
+                [a]
+                b.d = 2
+                """,
+                "dotted key cannot extend an explicitly defined table"
+            ),
+            (
+                """
+                [a]
+                b = 1
 
-            [[a]]
-            c = 2
-            """,
-            "array of tables conflicts with existing value"
-        ),
-        (
-            """
-            [[a]]
-            b = 1
+                [[a]]
+                c = 2
+                """,
+                "array of tables conflicts with existing value"
+            ),
+            (
+                """
+                [[a]]
+                b = 1
 
-            [a]
-            c = 2
-            """,
-            "table conflicts with existing value"
-        ),
-        (
-            """
-            [[albums.songs]]
-            name = "Glory Days"
+                [a]
+                c = 2
+                """,
+                "table conflicts with existing value"
+            ),
+            (
+                """
+                [[albums.songs]]
+                name = "Glory Days"
 
-            [[albums]]
-            name = "Born in the USA"
-            """,
-            "array of tables conflicts with existing value"
-        ),
-    ])
-    func composerRejectsSemanticConflicts(source: String, reason: String) throws {
+                [[albums]]
+                name = "Born in the USA"
+                """,
+                "array of tables conflicts with existing value"
+            ),
+        ])
+    func rejectSemanticConflicts(source: String, reason: String) throws {
         #expect {
             try compose(source)
         } throws: { error in

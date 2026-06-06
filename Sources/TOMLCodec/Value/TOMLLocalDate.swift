@@ -1,5 +1,5 @@
 //
-//  LocalDate.swift
+//  TOMLLocalDate.swift
 //  TOMLCodec
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -28,7 +28,7 @@ public struct TOMLLocalDate: Equatable, Hashable, Sendable {
     }
 
     /// Creates a local date from an absolute instant interpreted by a calendar.
-    public init(_ date: Date, calendar: Calendar) {
+    init(_ date: Date, calendar: Calendar) {
         self.init(
             year: calendar.component(.year, from: date),
             month: calendar.component(.month, from: date),

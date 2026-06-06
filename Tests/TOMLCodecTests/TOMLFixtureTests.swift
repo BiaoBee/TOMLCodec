@@ -10,27 +10,18 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLFixtureTests {
-    @Test func parserAcceptsTomlTestValidFixtures() throws {
+@Suite("TOML fixture tests")
+struct TOMLFixtureTests {
+    @Test("Compare valid fixtures with expected JSON")
+    func compareValidFixturesWithExpectedJSON() throws {
         let fixtures = try TOMLTestFixture.fixtures(in: "valid")
         #expect(fixtures.count == 214)
         for fixture in fixtures {
             do {
-                _ = try parse(fixture)
-            } catch {
-                Issue.record("\(fixture.path): \(error)")
-            }
-        }
-    }
-
-    @Test func parserMatchesTomlTestValidFixtureResults() throws {
-        let fixtures = try TOMLTestFixture.fixtures(in: "valid")
-        #expect(fixtures.count == 214)
-        for fixture in fixtures {
-            do {
-                let document = try parse(fixture)
-                let actual = try TOMLTestNode(semantic: TOMLSemanticComposer.compose(document))
-                    .jsonValue
+                let table = try TOML.table(from: fixture.source())
+                let actual = try TOMLTestTaggedJSONEncoder.encode(
+                    table: table
+                )
                 let expected = try fixture.expectedJSON()
                 if !actual.matches(expected) {
                     Issue.record("\(fixture.path): expected \(expected), got \(actual)")
@@ -41,15 +32,14 @@ import Testing
         }
     }
 
-    @Test func parserRejectsTomlTestInvalidSyntaxFixtures() throws {
+    @Test("Reject syntax-invalid fixtures")
+    func rejectSyntaxInvalidFixtures() throws {
         let fixtures = try TOMLTestFixture.fixtures(in: "invalid")
             .filter { !Self.deferredCompositionFixtures.contains($0.path) }
             .filter { !Self.decoderBoundaryFixtures.contains($0.path) }
         #expect(fixtures.count == 397)
         for fixture in fixtures {
-            let source = try #require(
-                String(data: try Data(contentsOf: fixture.url), encoding: .utf8)
-            )
+            let source = try fixture.source()
             do {
                 var parser = TOMLDocumentParser(source)
                 _ = try parser.parseDocument()
@@ -60,14 +50,14 @@ import Testing
         }
     }
 
-    @Test func composerRejectsTomlTestInvalidCompositionFixtures() throws {
+    @Test("Reject semantic-invalid fixtures")
+    func rejectSemanticInvalidFixtures() throws {
         let fixtures = try TOMLTestFixture.fixtures(in: "invalid")
             .filter { Self.deferredCompositionFixtures.contains($0.path) }
         #expect(fixtures.count == Self.deferredCompositionFixtures.count)
         for fixture in fixtures {
             do {
-                let document = try parse(fixture)
-                _ = try TOMLSemanticComposer.compose(document)
+                _ = try TOML.table(from: fixture.source())
                 Issue.record("\(fixture.path): expected composition error")
             } catch {
                 continue
@@ -75,7 +65,8 @@ import Testing
         }
     }
 
-    @Test func parserDefersInvalidEncodingFixturesToDecoderBoundary() throws {
+    @Test("Reject invalid UTF-8 fixtures")
+    func rejectInvalidUTF8Fixtures() throws {
         let fixtures = try TOMLTestFixture.fixtures(in: "invalid")
             .filter { Self.decoderBoundaryFixtures.contains($0.path) }
         #expect(fixtures.count == 11)
@@ -85,7 +76,7 @@ import Testing
         }
     }
 
-    // TOMLDocumentParser preserves source declarations for a later semantic
+    // TOMLDocumentParser preserves source declarations for a separate semantic
     // composition phase. These fixtures become errors during that phase.
     private static let deferredCompositionFixtures: Set<String> = [
         "invalid/array/extend-defined-aot.toml",
@@ -164,13 +155,6 @@ import Testing
         "invalid/encoding/bom-not-at-start-02.toml",
         "invalid/encoding/utf16-bom.toml",
     ]
-
-    private func parse(_ fixture: TOMLTestFixture) throws -> TOMLDocument {
-        let data = try Data(contentsOf: fixture.url)
-        let source = try #require(String(data: data, encoding: .utf8))
-        var parser = TOMLDocumentParser(source)
-        return try parser.parseDocument()
-    }
 }
 
 private struct TOMLTestFixture {
@@ -201,38 +185,19 @@ private struct TOMLTestFixture {
         let value = try JSONSerialization.jsonObject(with: data)
         return try TOMLTestJSONValue(value)
     }
+
+    func source() throws -> String {
+        let data = try Data(contentsOf: url)
+        return try #require(String(data: data, encoding: .utf8))
+    }
 }
 
-private final class TOMLTestNode {
-    enum Storage {
-        case object([String: TOMLTestNode])
-        case array([TOMLTestNode])
-        case tagged(type: String, value: String)
+private enum TOMLTestTaggedJSONEncoder {
+    static func encode(table: TOMLTable) throws -> TOMLTestJSONValue {
+        .object(try table.mapValues { try encode(value: $0) })
     }
 
-    private var storage: Storage
-
-    private init(_ storage: Storage) {
-        self.storage = storage
-    }
-
-    convenience init(semantic values: [String: any TOMLValue]) throws {
-        self.init(.object(try values.mapValues { try Self.node(semantic: $0) }))
-    }
-
-    static func object(_ entries: [String: TOMLTestNode] = [:]) -> TOMLTestNode {
-        TOMLTestNode(.object(entries))
-    }
-
-    static func array(_ values: [TOMLTestNode]) -> TOMLTestNode {
-        TOMLTestNode(.array(values))
-    }
-
-    static func tagged(type: String, value: String) -> TOMLTestNode {
-        TOMLTestNode(.tagged(type: type, value: value))
-    }
-
-    private static func node(semantic value: any TOMLValue) throws -> TOMLTestNode {
+    private static func encode(value: any TOMLValue) throws -> TOMLTestJSONValue {
         switch value {
         case let value as String:
             return .tagged(type: "string", value: value)
@@ -254,13 +219,13 @@ private final class TOMLTestNode {
         case let value as TOMLOffsetDateTime:
             return .tagged(type: "datetime", value: try TOMLDateTimeFormatter.format(value))
         case let value as TOMLArray:
-            return .array(try value.map { try node(semantic: $0) })
+            return .array(try value.map { try encode(value: $0) })
         case let value as TOMLTable:
-            return .object(try value.mapValues { try node(semantic: $0) })
+            return try encode(table: value)
         case let value as TOMLArrayOfTables:
             return .array(
                 try value.map { entries in
-                    .object(try entries.mapValues { try node(semantic: $0) })
+                    try encode(table: entries)
                 }
             )
         default:
@@ -282,123 +247,6 @@ private final class TOMLTestNode {
             return value.sign == .minus ? "-0" : "0"
         }
         return String(value)
-    }
-
-    var jsonValue: TOMLTestJSONValue {
-        switch storage {
-        case .object(let entries):
-            return .object(entries.mapValues(\.jsonValue))
-        case .array(let values):
-            return .array(values.map(\.jsonValue))
-        case .tagged(let type, let value):
-            return .tagged(type: type, value: value)
-        }
-    }
-
-    func table(at path: [String]) throws -> TOMLTestNode {
-        var current = self
-        for component in path {
-            current = try current.tableChild(named: component)
-        }
-        return current
-    }
-
-    func appendTable(at path: [String]) throws -> TOMLTestNode {
-        let parent = try table(at: Array(path.dropLast()))
-        let table = TOMLTestNode.object()
-        try parent.append(table, toArrayNamed: try lastComponent(path))
-        return table
-    }
-
-    func set(_ value: TOMLTestNode, at path: [String]) throws {
-        let parent = try table(at: Array(path.dropLast()))
-        try parent.setChild(value, named: try lastComponent(path))
-    }
-
-    private func tableChild(named name: String) throws -> TOMLTestNode {
-        switch storage {
-        case .object(var entries):
-            if let child = entries[name] {
-                return try child.asTable()
-            }
-            let child = TOMLTestNode.object()
-            entries[name] = child
-            storage = .object(entries)
-            return child
-        case .array:
-            return try asTable().tableChild(named: name)
-        case .tagged:
-            throw CompositionError.conflictingValue(name)
-        }
-    }
-
-    private func asTable() throws -> TOMLTestNode {
-        switch storage {
-        case .object:
-            return self
-        case .array(let values):
-            guard let table = values.last else {
-                throw CompositionError.emptyArrayOfTables
-            }
-            return try table.asTable()
-        case .tagged:
-            throw CompositionError.conflictingValue(nil)
-        }
-    }
-
-    private func append(_ value: TOMLTestNode, toArrayNamed name: String) throws {
-        switch storage {
-        case .object(var entries):
-            if let child = entries[name] {
-                try child.append(value)
-            } else {
-                entries[name] = TOMLTestNode.array([value])
-                storage = .object(entries)
-            }
-        case .array:
-            try asTable().append(value, toArrayNamed: name)
-        case .tagged:
-            throw CompositionError.conflictingValue(name)
-        }
-    }
-
-    private func append(_ value: TOMLTestNode) throws {
-        switch storage {
-        case .array(var values):
-            values.append(value)
-            storage = .array(values)
-        case .object, .tagged:
-            throw CompositionError.conflictingValue(nil)
-        }
-    }
-
-    private func setChild(_ value: TOMLTestNode, named name: String) throws {
-        switch storage {
-        case .object(var entries):
-            guard entries[name] == nil else {
-                throw CompositionError.duplicateKey(name)
-            }
-            entries[name] = value
-            storage = .object(entries)
-        case .array:
-            try asTable().setChild(value, named: name)
-        case .tagged:
-            throw CompositionError.conflictingValue(name)
-        }
-    }
-
-    private func lastComponent(_ path: [String]) throws -> String {
-        guard let component = path.last else {
-            throw CompositionError.emptyPath
-        }
-        return component
-    }
-
-    enum CompositionError: Error {
-        case conflictingValue(String?)
-        case duplicateKey(String)
-        case emptyArrayOfTables
-        case emptyPath
     }
 
     enum SemanticValueError: Error {

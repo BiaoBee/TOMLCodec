@@ -9,28 +9,33 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLKeyPathTests {
-    @Test func keyPathEncodesComponentsCanonically() {
+@Suite("TOML key path tests")
+struct TOMLKeyPathTests {
+    @Test("Encode key path components")
+    func encodeKeyPathComponents() {
         let keyPath = TOMLKeyPath(components: ["products", "0", "name"])
 
         #expect(keyPath.description == #""products"/"0"/"name""#)
         #expect(keyPath.components == ["products", "0", "name"])
     }
 
-    @Test func keyPathPreservesEscapedComponents() {
+    @Test("Encode escaped key path components")
+    func encodeEscapedKeyPathComponents() {
         let keyPath = TOMLKeyPath(components: ["api/v1", "quote\"slash\\line\n"])
 
         #expect(keyPath.description == #""api/v1"/"quote\"slash\\line\n""#)
     }
 
-    @Test func keyPathPreservesEmptyAndUnicodeComponents() {
+    @Test("Encode empty and Unicode key path components")
+    func encodeEmptyAndUnicodeKeyPathComponents() {
         let keyPath = TOMLKeyPath(components: ["", "α😀"])
 
         #expect(keyPath.description == "\"\"/\"α😀\"")
         #expect(keyPath.components == ["", "α😀"])
     }
 
-    @Test func equivalentKeyPathsHaveEqualHashes() {
+    @Test("Hash equivalent key paths equally")
+    func hashEquivalentKeyPathsEqually() {
         let first = TOMLKeyPath(components: ["server", "database"])
         let second = TOMLKeyPath(components: ["server", "database"])
 

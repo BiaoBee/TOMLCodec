@@ -9,8 +9,10 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLCursorTests {
-    @Test func cursorTraversesScalars() {
+@Suite("TOML cursor tests")
+struct TOMLCursorTests {
+    @Test("Advance through Unicode scalars")
+    func advanceThroughUnicodeScalars() {
         var cursor = TOMLCursor("aβ")
 
         #expect(cursor.current == "a")
@@ -23,7 +25,8 @@ import Testing
         #expect(cursor.current == nil)
     }
 
-    @Test func cursorConsumesLFAndCRLFNewlines() {
+    @Test("Consume LF and CRLF newlines")
+    func consumeLFAndCRLFNewlines() {
         var cursor = TOMLCursor("\n\r\nx")
 
         let matchedLF = cursor.matchNewline()
@@ -35,7 +38,8 @@ import Testing
         #expect(cursor.current == "x")
     }
 
-    @Test func cursorLeavesStandaloneCarriageReturnUnmatched() {
+    @Test("Leave standalone carriage return unmatched")
+    func leaveStandaloneCarriageReturnUnmatched() {
         var cursor = TOMLCursor("\r")
 
         let matched = cursor.matchNewline()

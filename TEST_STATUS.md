@@ -1,20 +1,22 @@
 # Test Status
 
-Status as of 2026-06-04.
+Status as of 2026-06-06.
 
 ## Summary
 
-The current parser milestone is covered by focused Swift unit tests and the
-third-party [`toml-lang/toml-test`](https://github.com/toml-lang/toml-test)
-`v2.2.0` fixture corpus for TOML 1.1.
+The current parser and semantic composer milestone is covered by focused Swift
+unit tests and the third-party
+[`toml-lang/toml-test`](https://github.com/toml-lang/toml-test) `v2.2.0`
+fixture corpus for TOML 1.1.
 
 The latest full run passes:
 
-- 70 Swift tests
-- 9 Swift Testing suites
+- 78 Swift tests
+- 11 Swift Testing suites
 - 214 third-party valid TOML 1.1 fixtures accepted and compared with upstream
   tagged JSON results
 - 397 third-party invalid syntax fixtures rejected
+- 59 third-party invalid semantic-composition fixtures rejected
 - 11 third-party invalid encoding fixtures confirmed as deferred to a future
   `Data` decoder boundary
 
@@ -31,7 +33,7 @@ preserved in that directory.
 | Valid TOML 1.1 documents | 214 | Parsed and compared with upstream tagged JSON |
 | Invalid syntax documents | 397 | Rejected by `TOMLDocumentParser` |
 | Invalid encoding documents | 11 | Deferred to a future `Data` decoder boundary |
-| Invalid semantic-composition documents | 59 | Deferred to the composition milestone |
+| Invalid semantic-composition documents | 59 | Rejected by `TOMLSemanticComposer` |
 | Total upstream TOML 1.1 fixtures | 681 | Accounted for |
 
 ## Focused Suites
@@ -42,19 +44,23 @@ does not directly observe:
 - `TOMLCursorTests`
 - `TOMLStringParserTests`
 - `TOMLValueParserTests`
-- `ParserTests`
+- `TOMLDocumentParserTests`
 - `TOMLKeyPathTests`
 - `DateTimeFormatterTests`
 - `DateTimeTests`
 - `TOMLCoreTests`
+- `TOMLSemanticComposerTests`
+- `PublicAPITests`
 
-## Deferred Composition
+## Semantic Composition
 
-`TOMLDocumentParser` currently preserves source declarations in order. It does
-not compose them into a semantic object tree yet.
+`TOMLDocumentParser` preserves source declarations in order. The semantic
+composer then materializes those declarations into the TOML object tree used by
+the public `TOML.table(from:)` entry point.
 
 The 59 entries in `deferredCompositionFixtures` are upstream-invalid documents
-that must be rejected during the future composition milestone. They cover:
+that are syntactically parseable but rejected during semantic composition. They
+cover:
 
 - Duplicate keys
 - Table redefinitions
@@ -64,8 +70,9 @@ that must be rejected during the future composition milestone. They cover:
 
 ## Current Limits
 
-- Fixture result comparison uses a test-only composer. Production semantic
-  composition remains a future milestone.
+- Fixture result comparison encodes the production `TOML.table(from:)` result
+  into the upstream tagged JSON shape before comparing against third-party
+  expectation files.
 - The parser accepts `String`. Invalid UTF-8 byte sequences must be rejected by
   a future `Data` decoder entry point before source parsing.
 

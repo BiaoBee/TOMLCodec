@@ -1,5 +1,5 @@
 //
-//  OffsetDateTime.swift
+//  TOMLOffsetDateTime.swift
 //  TOMLCodec
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -23,7 +23,7 @@ public struct TOMLOffsetDateTime: Equatable, Hashable, Sendable {
     /// For example, `-05:30` is represented as `-330`.
     public let offsetMinutes: Int
 
-    public init(localDate: TOMLLocalDate, localTime: TOMLLocalTime, offsetMinutes: Int) {
+    init(localDate: TOMLLocalDate, localTime: TOMLLocalTime, offsetMinutes: Int) {
         self.localDate = localDate
         self.localTime = localTime
         self.offsetMinutes = offsetMinutes
@@ -31,7 +31,7 @@ public struct TOMLOffsetDateTime: Equatable, Hashable, Sendable {
 
     /// Creates an offset date-time from an absolute instant and a fixed UTC
     /// offset.
-    public init?(_ date: Date, offsetMinutes: Int) {
+    init?(_ date: Date, offsetMinutes: Int) {
         var calendar = Calendar(identifier: .gregorian)
         let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
         guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {

@@ -8,8 +8,10 @@
 import TOMLCodec
 import Testing
 
-@Suite struct PublicAPITests {
-    @Test func tableParsesPublicValueTypes() throws {
+@Suite("Public TOML API tests")
+struct PublicAPITests {
+    @Test("Parse public value types")
+    func parsePublicValueTypes() throws {
         let table = try TOML.table(
             from: """
                 title = "Example"
@@ -75,7 +77,8 @@ import Testing
         #expect(products[1]["name"] as? String == "Nail")
     }
 
-    @Test func tableThrowsPublicErrors() {
+    @Test("Throw TOMLError for invalid input")
+    func throwTOMLErrorForInvalidInput() {
         do {
             _ = try TOML.table(from: "name =")
             Issue.record("expected parse error")
@@ -83,7 +86,7 @@ import Testing
             #expect(error.reason == "expected value")
             #expect(error.line == 1)
             #expect(error.column == 7)
-            #expect(error.description == "line 1, column 7: expected value")
+            #expect(error.description == "TOML Error: line 1, column 7: expected value")
         } catch {
             Issue.record("expected TOMLError, got \(error)")
         }

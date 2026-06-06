@@ -1,5 +1,5 @@
 //
-//  LocalDateTime.swift
+//  TOMLLocalDateTime.swift
 //  TOMLCodec
 //
 //  Created by Biao Luo on 31/05/2026.
@@ -18,14 +18,14 @@ public struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
     /// The local clock time.
     public let time: TOMLLocalTime
 
-    public init(date: TOMLLocalDate, time: TOMLLocalTime) {
+    init(date: TOMLLocalDate, time: TOMLLocalTime) {
         self.date = date
         self.time = time
     }
 
     /// Creates a local date-time from an absolute instant interpreted by a
     /// calendar.
-    public init(_ date: Date, calendar: Calendar) {
+    init(_ date: Date, calendar: Calendar) {
         self.init(
             date: TOMLLocalDate(date, calendar: calendar),
             time: TOMLLocalTime(date, calendar: calendar)

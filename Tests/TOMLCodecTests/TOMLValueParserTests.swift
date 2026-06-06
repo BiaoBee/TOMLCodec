@@ -9,18 +9,22 @@ import Testing
 
 @testable import TOMLCodec
 
-@Suite struct TOMLValueParserTests {
-    @Test func valueParserParsesStringForms() throws {
+@Suite("TOML value parser tests")
+struct TOMLValueParserTests {
+    @Test("Parse string values")
+    func parseStringValues() throws {
         #expect(try string(#""hello\nworld""#) == "hello\nworld")
         #expect(try string(#"'C:\Users\name'"#) == #"C:\Users\name"#)
     }
 
-    @Test func valueParserParsesBooleans() throws {
+    @Test("Parse boolean values")
+    func parseBooleanValues() throws {
         #expect(try boolean("true"))
         #expect(try !boolean("false"))
     }
 
-    @Test func valueParserParsesIntegers() throws {
+    @Test("Parse integer values")
+    func parseIntegerValues() throws {
         let cases: [(String, Int64)] = [
             ("0", 0),
             ("+42", 42),
@@ -38,7 +42,8 @@ import Testing
         }
     }
 
-    @Test func valueParserParsesFloats() throws {
+    @Test("Parse float values")
+    func parseFloatValues() throws {
         let cases: [(String, Double)] = [
             ("0.0", 0),
             ("+1.5", 1.5),
@@ -59,7 +64,8 @@ import Testing
         #expect(try float("-nan").isNaN)
     }
 
-    @Test func valueParserParsesEachDateTimeType() throws {
+    @Test("Parse date-time values")
+    func parseDateTimeValues() throws {
         guard case .localDate(let localDate) = try parse("1979-05-27").value else {
             Issue.record("expected local date")
             return
@@ -89,7 +95,8 @@ import Testing
         #expect(offsetDateTime.offsetMinutes == 0)
     }
 
-    @Test func valueParserParsesNestedMultilineArrays() throws {
+    @Test("Parse nested multiline arrays")
+    func parseNestedMultilineArrays() throws {
         let source = """
             [
               1,
@@ -117,7 +124,8 @@ import Testing
         #expect(date == TOMLLocalDate(year: 1979, month: 5, day: 27))
     }
 
-    @Test func valueParserParsesEmptyCollections() throws {
+    @Test("Parse empty collections")
+    func parseEmptyCollections() throws {
         guard case .array(let array) = try parse("[]").value else {
             Issue.record("expected array")
             return
@@ -131,7 +139,8 @@ import Testing
         #expect(inlineTable.isEmpty)
     }
 
-    @Test func valueParserParsesOrderedNestedInlineTables() throws {
+    @Test("Parse ordered nested inline tables")
+    func parseOrderedNestedInlineTables() throws {
         let source = """
             {
               personal.email = "a@example.com", # comment
@@ -153,7 +162,8 @@ import Testing
         #expect(string(address[0].value) == "Auckland")
     }
 
-    @Test func valueParserLeavesTerminatorAndCommentForCaller() throws {
+    @Test("Stop before terminators and comments")
+    func stopBeforeTerminatorsAndComments() throws {
         let terminated = try parse("42, next", terminatingAt: [.comma])
         let commented = try parse("42 # comment")
 
@@ -163,45 +173,50 @@ import Testing
         #expect(commented.cursor.current == .commentMarker)
     }
 
-    @Test(arguments: [
-        ("", "expected value"),
-        ("truth", "invalid bare value"),
-        ("01", "decimal integer must not contain a leading zero"),
-        ("1__0", "invalid bare value"),
-        ("9223372036854775808", "integer is outside the Int64 range"),
-        ("0x", "invalid integer"),
-        ("0x_1", "invalid integer"),
-        ("0o8", "invalid integer"),
-        ("0b2", "invalid integer"),
-        ("+0x1", "invalid bare value"),
-        ("1.", "invalid float fraction"),
-        (".1", "invalid bare value"),
-        ("1e", "invalid float exponent"),
-        ("1e_2", "invalid float exponent"),
-        ("00.1", "float integer part must not contain a leading zero"),
-        ("1.2.3", "invalid bare value"),
-        ("1e2e3", "invalid bare value"),
-        ("2023-02-29", "invalid date-time: day is invalid for the month"),
-    ])
-    func valueParserRejectsInvalidBareValues(source: String, reason: String) {
+    @Test(
+        "Reject invalid bare values",
+        arguments: [
+            ("", "expected value"),
+            ("truth", "invalid bare value"),
+            ("01", "decimal integer must not contain a leading zero"),
+            ("1__0", "invalid bare value"),
+            ("9223372036854775808", "integer is outside the Int64 range"),
+            ("0x", "invalid integer"),
+            ("0x_1", "invalid integer"),
+            ("0o8", "invalid integer"),
+            ("0b2", "invalid integer"),
+            ("+0x1", "invalid bare value"),
+            ("1.", "invalid float fraction"),
+            (".1", "invalid bare value"),
+            ("1e", "invalid float exponent"),
+            ("1e_2", "invalid float exponent"),
+            ("00.1", "float integer part must not contain a leading zero"),
+            ("1.2.3", "invalid bare value"),
+            ("1e2e3", "invalid bare value"),
+            ("2023-02-29", "invalid date-time: day is invalid for the month"),
+        ])
+    func rejectInvalidBareValues(source: String, reason: String) {
         expectError(source, reason: reason)
     }
 
-    @Test(arguments: [
-        ("[1", "unterminated array"),
-        ("[1 2]", "invalid bare value"),
-        ("[1\n2]", "expected ',' or ']' after array value"),
-        ("[1,,2]", "expected value"),
-        ("{ key = 1", "unterminated inline table"),
-        ("{ key }", "expected '=' after key"),
-        ("{ key = }", "expected value"),
-        ("{ key =\n1 }", "expected value"),
-    ])
-    func valueParserRejectsInvalidCollections(source: String, reason: String) {
+    @Test(
+        "Reject invalid collections",
+        arguments: [
+            ("[1", "unterminated array"),
+            ("[1 2]", "invalid bare value"),
+            ("[1\n2]", "expected ',' or ']' after array value"),
+            ("[1,,2]", "expected value"),
+            ("{ key = 1", "unterminated inline table"),
+            ("{ key }", "expected '=' after key"),
+            ("{ key = }", "expected value"),
+            ("{ key =\n1 }", "expected value"),
+        ])
+    func rejectInvalidCollections(source: String, reason: String) {
         expectError(source, reason: reason)
     }
 
-    @Test func valueParserReportsLocation() {
+    @Test("Report error location")
+    func reportErrorLocation() {
         #expect {
             try parse("[1,\n  01]")
         } throws: { error in
@@ -214,7 +229,8 @@ import Testing
         }
     }
 
-    @Test func valueParserRejectsCollectionTriviaControls() {
+    @Test("Reject collection trivia controls")
+    func rejectCollectionTriviaControls() {
         expectError(
             "[\n# invalid \u{0007}\n]", reason: "control character is not allowed in comment")
         expectError("[\r]", reason: "carriage return must be followed by a line feed")
