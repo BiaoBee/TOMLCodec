@@ -11,8 +11,8 @@ fixture corpus for TOML 1.1.
 
 The latest full run passes:
 
-- 78 Swift tests
-- 11 Swift Testing suites
+- 82 Swift tests
+- 12 Swift Testing suites
 - 214 third-party valid TOML 1.1 fixtures accepted and compared with upstream
   tagged JSON results
 - 397 third-party invalid syntax fixtures rejected
@@ -38,8 +38,8 @@ preserved in that directory.
 
 ## Focused Suites
 
-The local Swift suites cover parser behavior that the document-level corpus
-does not directly observe:
+The focused local suites cover parser behavior, public API behavior, and README
+examples that the document-level corpus does not directly observe:
 
 - `TOMLCursorTests`
 - `TOMLStringParserTests`
@@ -51,6 +51,7 @@ does not directly observe:
 - `TOMLCoreTests`
 - `TOMLSemanticComposerTests`
 - `PublicAPITests`
+- `ReadmeExamplesTests`
 
 ## Semantic Composition
 

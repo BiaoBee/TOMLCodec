@@ -19,15 +19,16 @@ struct TOMLFixtureTests {
         for fixture in fixtures {
             do {
                 let table = try TOML.table(from: fixture.source())
-                let actual = try TOMLTestTaggedJSONEncoder.encode(
+                let actual = try FixtureJSON.encode(
                     table: table
                 )
                 let expected = try fixture.expectedJSON()
-                if !actual.matches(expected) {
-                    Issue.record("\(fixture.path): expected \(expected), got \(actual)")
-                }
+                #expect(
+                    fixtureJSONEquals(actual, expected),
+                    "\(fixture.path): expected \(fixtureJSONDescription(expected)), got \(fixtureJSONDescription(actual))"
+                )
             } catch {
-                Issue.record("\(fixture.path): \(error)")
+                #expect(Bool(false), "\(fixture.path): \(error)")
             }
         }
     }
@@ -40,13 +41,14 @@ struct TOMLFixtureTests {
         #expect(fixtures.count == 397)
         for fixture in fixtures {
             let source = try fixture.source()
+            var didThrow = false
             do {
                 var parser = TOMLDocumentParser(source)
                 _ = try parser.parseDocument()
-                Issue.record("\(fixture.path): expected parse error")
             } catch {
-                continue
+                didThrow = true
             }
+            #expect(didThrow, "\(fixture.path): expected parse error")
         }
     }
 
@@ -56,12 +58,13 @@ struct TOMLFixtureTests {
             .filter { Self.deferredCompositionFixtures.contains($0.path) }
         #expect(fixtures.count == Self.deferredCompositionFixtures.count)
         for fixture in fixtures {
+            var didThrow = false
             do {
                 _ = try TOML.table(from: fixture.source())
-                Issue.record("\(fixture.path): expected composition error")
             } catch {
-                continue
+                didThrow = true
             }
+            #expect(didThrow, "\(fixture.path): expected composition error")
         }
     }
 
@@ -179,11 +182,10 @@ private struct TOMLTestFixture {
             }
     }
 
-    func expectedJSON() throws -> TOMLTestJSONValue {
+    func expectedJSON() throws -> Any {
         let jsonURL = url.deletingPathExtension().appendingPathExtension("json")
         let data = try Data(contentsOf: jsonURL)
-        let value = try JSONSerialization.jsonObject(with: data)
-        return try TOMLTestJSONValue(value)
+        return try JSONSerialization.jsonObject(with: data)
     }
 
     func source() throws -> String {
@@ -192,45 +194,47 @@ private struct TOMLTestFixture {
     }
 }
 
-private enum TOMLTestTaggedJSONEncoder {
-    static func encode(table: TOMLTable) throws -> TOMLTestJSONValue {
-        .object(try table.mapValues { try encode(value: $0) })
+private enum FixtureJSON {
+    static func encode(table: TOMLTable) throws -> Any {
+        try table.mapValues { try encode(value: $0) }
     }
 
-    private static func encode(value: any TOMLValue) throws -> TOMLTestJSONValue {
+    private static func encode(value: any TOMLValue) throws -> Any {
         switch value {
         case let value as String:
-            return .tagged(type: "string", value: value)
+            return tagged(type: "string", value: value)
         case let value as Int64:
-            return .tagged(type: "integer", value: String(value))
+            return tagged(type: "integer", value: String(value))
         case let value as Double:
-            return .tagged(type: "float", value: formattedFloat(value))
+            return tagged(type: "float", value: formattedFloat(value))
         case let value as Bool:
-            return .tagged(type: "bool", value: value ? "true" : "false")
+            return tagged(type: "bool", value: value ? "true" : "false")
         case let value as TOMLLocalDate:
-            return .tagged(type: "date-local", value: try TOMLDateTimeFormatter.format(value))
+            return tagged(type: "date-local", value: try TOMLDateTimeFormatter.format(value))
         case let value as TOMLLocalTime:
-            return .tagged(type: "time-local", value: try TOMLDateTimeFormatter.format(value))
+            return tagged(type: "time-local", value: try TOMLDateTimeFormatter.format(value))
         case let value as TOMLLocalDateTime:
-            return .tagged(
+            return tagged(
                 type: "datetime-local",
                 value: try TOMLDateTimeFormatter.format(value)
             )
         case let value as TOMLOffsetDateTime:
-            return .tagged(type: "datetime", value: try TOMLDateTimeFormatter.format(value))
+            return tagged(type: "datetime", value: try TOMLDateTimeFormatter.format(value))
         case let value as TOMLArray:
-            return .array(try value.map { try encode(value: $0) })
+            return try value.map { try encode(value: $0) }
         case let value as TOMLTable:
             return try encode(table: value)
         case let value as TOMLArrayOfTables:
-            return .array(
-                try value.map { entries in
-                    try encode(table: entries)
-                }
-            )
+            return try value.map { entries in
+                try encode(table: entries)
+            }
         default:
             throw SemanticValueError.unsupported(String(describing: type(of: value)))
         }
+    }
+
+    private static func tagged(type: String, value: String) -> [String: String] {
+        ["type": type, "value": value]
     }
 
     private static func formattedFloat(_ value: Double) -> String {
@@ -254,97 +258,93 @@ private enum TOMLTestTaggedJSONEncoder {
     }
 }
 
-private indirect enum TOMLTestJSONValue: CustomStringConvertible {
-    case object([String: TOMLTestJSONValue])
-    case array([TOMLTestJSONValue])
-    case tagged(type: String, value: String)
-
-    init(_ value: Any) throws {
-        if let dictionary = value as? [String: Any] {
-            if dictionary.count == 2,
-                let type = dictionary["type"] as? String,
-                let value = dictionary["value"] as? String
-            {
-                self = .tagged(type: type, value: value)
-            } else {
-                self = .object(try dictionary.mapValues { try TOMLTestJSONValue($0) })
-            }
-        } else if let array = value as? [Any] {
-            self = .array(try array.map { try TOMLTestJSONValue($0) })
-        } else {
-            throw JSONError.unsupportedValue(String(describing: value))
+private func fixtureJSONEquals(_ lhs: Any, _ rhs: Any) -> Bool {
+    if let lhs = lhs as? [String: Any], let rhs = rhs as? [String: Any] {
+        if let lhsTag = fixtureJSONTag(lhs), let rhsTag = fixtureJSONTag(rhs) {
+            return fixtureJSONTagsEqual(lhsTag, rhsTag)
         }
-    }
-
-    var description: String {
-        switch self {
-        case .object(let entries):
-            let body = entries.keys.sorted()
-                .map { "\($0): \(entries[$0]!)" }
-                .joined(separator: ", ")
-            return "{\(body)}"
-        case .array(let values):
-            return "[\(values.map(\.description).joined(separator: ", "))]"
-        case .tagged(let type, let value):
-            return "{type: \(type), value: \(value.debugDescription)}"
-        }
-    }
-
-    func matches(_ other: TOMLTestJSONValue) -> Bool {
-        switch (self, other) {
-        case (.object(let lhs), .object(let rhs)):
-            guard lhs.keys == rhs.keys else {
-                return false
-            }
-            return lhs.allSatisfy { key, value in
-                rhs[key].map { value.matches($0) } == true
-            }
-        case (.array(let lhs), .array(let rhs)):
-            guard lhs.count == rhs.count else {
-                return false
-            }
-            return zip(lhs, rhs).allSatisfy { $0.matches($1) }
-        case (.tagged(let lhsType, let lhsValue), .tagged(let rhsType, let rhsValue)):
-            guard lhsType == rhsType else {
-                return false
-            }
-            if lhsType == "float" {
-                return floatsMatch(lhsValue, rhsValue)
-            }
-            if Self.dateTimeTypes.contains(lhsType) {
-                return dateTimesMatch(lhsValue, rhsValue)
-            }
-            return lhsValue == rhsValue
-        default:
+        guard lhs.keys == rhs.keys else {
             return false
         }
+        return lhs.allSatisfy { key, value in
+            rhs[key].map { fixtureJSONEquals(value, $0) } == true
+        }
     }
 
-    private static let dateTimeTypes: Set<String> = [
-        "datetime",
-        "datetime-local",
-        "date-local",
-        "time-local",
-    ]
-
-    private func dateTimesMatch(_ lhs: String, _ rhs: String) -> Bool {
-        (try? TOMLDateTimeFormatter.parse(lhs)) == (try? TOMLDateTimeFormatter.parse(rhs))
-    }
-
-    private func floatsMatch(_ lhs: String, _ rhs: String) -> Bool {
-        guard let lhsValue = Double(lhs), let rhsValue = Double(rhs) else {
+    if let lhs = lhs as? [Any], let rhs = rhs as? [Any] {
+        guard lhs.count == rhs.count else {
             return false
         }
-        if lhsValue.isNaN || rhsValue.isNaN {
-            return lhsValue.isNaN && rhsValue.isNaN
-        }
-        if lhsValue == 0 && rhsValue == 0 {
-            return lhsValue.sign == rhsValue.sign
-        }
-        return lhsValue == rhsValue
+        return zip(lhs, rhs).allSatisfy { fixtureJSONEquals($0, $1) }
     }
 
-    enum JSONError: Error {
-        case unsupportedValue(String)
+    return false
+}
+
+private func fixtureJSONDescription(_ value: Any) -> String {
+    if let dictionary = value as? [String: Any] {
+        let body = dictionary.keys.sorted()
+            .map { "\($0): \(fixtureJSONDescription(dictionary[$0]!))" }
+            .joined(separator: ", ")
+        return "{\(body)}"
     }
+
+    if let array = value as? [Any] {
+        return "[\(array.map(fixtureJSONDescription).joined(separator: ", "))]"
+    }
+
+    return String(describing: value).debugDescription
+}
+
+private func fixtureJSONTag(_ value: [String: Any]) -> (type: String, value: String)? {
+    guard value.count == 2,
+        let type = value["type"] as? String,
+        let value = value["value"] as? String
+    else {
+        return nil
+    }
+    return (type, value)
+}
+
+private func fixtureJSONTagsEqual(
+    _ lhs: (type: String, value: String),
+    _ rhs: (type: String, value: String)
+) -> Bool {
+    guard lhs.type == rhs.type else {
+        return false
+    }
+
+    if lhs.type == "float" {
+        return fixtureJSONFloatsEqual(lhs.value, rhs.value)
+    }
+
+    if fixtureJSONDateTimeTypes.contains(lhs.type) {
+        return fixtureJSONDateTimesEqual(lhs.value, rhs.value)
+    }
+
+    return lhs.value == rhs.value
+}
+
+private let fixtureJSONDateTimeTypes: Set<String> = [
+    "datetime",
+    "datetime-local",
+    "date-local",
+    "time-local",
+]
+
+private func fixtureJSONDateTimesEqual(_ lhs: String, _ rhs: String) -> Bool {
+    (try? TOMLDateTimeFormatter.parse(lhs)) == (try? TOMLDateTimeFormatter.parse(rhs))
+}
+
+private func fixtureJSONFloatsEqual(_ lhs: String, _ rhs: String) -> Bool {
+    guard let lhsValue = Double(lhs), let rhsValue = Double(rhs) else {
+        return false
+    }
+    if lhsValue.isNaN || rhsValue.isNaN {
+        return lhsValue.isNaN && rhsValue.isNaN
+    }
+    if lhsValue == 0 && rhsValue == 0 {
+        return lhsValue.sign == rhsValue.sign
+    }
+    return lhsValue == rhsValue
 }

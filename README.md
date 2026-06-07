@@ -60,7 +60,7 @@ import PackageDescription
 let package = Package(
     name: "Example",
     dependencies: [
-        .package(url: "https://github.com/BiaoBee/TOMLCodec.git", branch: "main")
+        .package(url: "https://github.com/BiaoBee/TOMLCodec.git", from: "0.1.0")
     ],
     targets: [
         .executableTarget(
@@ -77,8 +77,8 @@ Then import the library:
 import TOMLCodec
 ```
 
-If you depend on a tagged release, replace `branch: "main"` with the version
-requirement you use for your project.
+Adjust the version requirement to match the release range you use for your
+project.
 
 ## Quick Start
 
