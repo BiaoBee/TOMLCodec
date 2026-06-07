@@ -1,5 +1,10 @@
 # TOMLCodec
 
+[![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138.svg)](https://swift.org)
+[![Platforms](https://img.shields.io/badge/Platforms-Apple%20%7C%20Linux%20%7C%20Swift--supported-0A84FF.svg)](https://github.com/BiaoBee/TOMLCodec)
+[![Release](https://img.shields.io/github/v/release/BiaoBee/TOMLCodec)](https://github.com/BiaoBee/TOMLCodec/releases)
+[![License](https://img.shields.io/github/license/BiaoBee/TOMLCodec)](https://github.com/BiaoBee/TOMLCodec/blob/main/LICENSE)
+
 TOMLCodec is a Swift package for parsing TOML 1.1 documents into plain Swift
 semantic values. It provides a small public API for applications and tools that
 need to read TOML configuration without taking a dependency on a full `Codable`
@@ -24,6 +29,7 @@ composition.
   - [Date and Time Values](#date-and-time-values)
   - [Error Handling](#error-handling)
   - [TOML Coverage](#toml-coverage)
+  - [References](#references)
   - [License](#license)
 
 ## Features
@@ -314,7 +320,7 @@ Common rejected documents include:
 TOMLCodec targets TOML 1.1. The test suite includes both focused unit tests and
 the vendored `toml-lang/toml-test` `v2.2.0` TOML 1.1 fixture manifest.
 
-The current fixture coverage is tracked in `TEST_STATUS.md` and includes:
+The fixture coverage includes:
 
 - Valid TOML 1.1 documents parsed and compared with upstream tagged JSON
   expectations.
@@ -323,7 +329,14 @@ The current fixture coverage is tracked in `TEST_STATUS.md` and includes:
   table.
 - Invalid byte-encoding fixtures recorded as future `Data` input-boundary
   coverage.
-  
+
+## References
+
+- [TOML 1.1 specification](https://toml.io/en/v1.1.0)
+- [`toml-lang/toml-test`](https://github.com/toml-lang/toml-test)
+- [Swift Package Manager](https://www.swift.org/package-manager/)
+- [Swift.org](https://www.swift.org)
+
 ## License
 
-TOMLCodec is released under the MIT License. See `LICENSE` for details.
+TOMLCodec is released under the MIT License. See [LICENSE](LICENSE) for details.
