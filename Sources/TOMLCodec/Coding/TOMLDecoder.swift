@@ -5,6 +5,8 @@
 //  Created by Biao Luo on 20/12/2026.
 //
 
+import Foundation
+
 /// Decodes TOML documents into `Decodable` types.
 ///
 /// TOML types are not converted into one another: an integer does not decode as a
@@ -24,5 +26,21 @@ public struct TOMLDecoder: Sendable {
         let table = try TOML.table(from: source)
         let root = TOMLDecoding(value: table, codingPath: [], userInfo: userInfo)
         return try root.decode(type)
+    }
+
+    /// Decodes a value of the given type from the UTF-8 bytes of a TOML document.
+    ///
+    /// One leading byte-order mark is allowed.
+    ///
+    /// - Throws: A `DecodingError` if the data is not valid UTF-8 or the document does
+    ///   not match the type, or a `TOMLError` if it is not valid TOML.
+    public func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        let source = String(decoding: data, as: UTF8.self)
+        // Malformed bytes are replaced while decoding, so only valid input stays the same.
+        guard source.utf8.elementsEqual(data) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: [], debugDescription: "the data is not valid UTF-8"))
+        }
+        return try decode(type, from: source)
     }
 }

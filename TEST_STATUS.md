@@ -11,14 +11,13 @@ fixture corpus for TOML 1.1.
 
 The latest full run passes:
 
-- 135 Swift tests
-- 18 Swift Testing suites
+- 138 Swift tests
+- 19 Swift Testing suites
 - 214 third-party valid TOML 1.1 fixtures accepted and compared with upstream
   tagged JSON results
 - 397 third-party invalid syntax fixtures rejected
 - 59 third-party invalid semantic-composition fixtures rejected
-- 11 third-party invalid encoding fixtures confirmed as deferred to a future
-  `Data` decoder boundary
+- 11 third-party invalid encoding fixtures rejected by `TOMLDecoder` from `Data`
 
 ## Fixture Corpus
 
@@ -32,7 +31,7 @@ preserved in that directory.
 | --- | ---: | --- |
 | Valid TOML 1.1 documents | 214 | Parsed and compared with upstream tagged JSON |
 | Invalid syntax documents | 397 | Rejected by `TOMLDocumentParser` |
-| Invalid encoding documents | 11 | Deferred to a future `Data` decoder boundary |
+| Invalid encoding documents | 11 | Rejected by `TOMLDecoder` from `Data` |
 | Invalid semantic-composition documents | 59 | Rejected by `TOMLSemanticComposer` |
 | Total upstream TOML 1.1 fixtures | 681 | Accounted for |
 
@@ -54,6 +53,7 @@ examples that the document-level corpus does not directly observe:
 - `DateCodingTests`
 - `DecoderScalarTests`
 - `DecoderContainerTests`
+- `DecoderDataTests`
 - `DecoderSpecialTypeTests`
 - `TOMLGregorianDateFormatterTests`
 - `PublicAPITests`
@@ -80,8 +80,8 @@ cover:
 - Fixture result comparison encodes the production `TOML.table(from:)` result
   into the upstream tagged JSON shape before comparing against third-party
   expectation files.
-- The parser accepts `String`. Invalid UTF-8 byte sequences must be rejected by
-  a future `Data` decoder entry point before source parsing.
+- The parser accepts `String`. Invalid UTF-8 byte sequences are rejected by
+  `TOMLDecoder.decode(_:from: Data)` before source parsing.
 
 ## Verification
 

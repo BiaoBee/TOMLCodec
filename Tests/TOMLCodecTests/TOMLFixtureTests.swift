@@ -75,7 +75,9 @@ struct TOMLFixtureTests {
         #expect(fixtures.count == 11)
         for fixture in fixtures {
             let data = try Data(contentsOf: fixture.url)
-            #expect(String(data: data, encoding: .utf8) == nil)
+            #expect(throws: DecodingError.self, "\(fixture.path)") {
+                try TOMLDecoder().decode([String: String].self, from: data)
+            }
         }
     }
 
@@ -144,7 +146,7 @@ struct TOMLFixtureTests {
     ]
 
     // TOMLDocumentParser accepts String. These malformed UTF-8 fixtures become
-    // errors at a future Data decoder boundary before source parsing begins.
+    // errors in TOMLDecoder's Data input, before source parsing begins.
     private static let decoderBoundaryFixtures: Set<String> = [
         "invalid/encoding/bad-codepoint.toml",
         "invalid/encoding/bad-utf8-at-end.toml",
