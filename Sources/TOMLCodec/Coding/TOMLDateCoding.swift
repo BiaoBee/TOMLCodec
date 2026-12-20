@@ -17,6 +17,10 @@ private protocol TOMLDateText {
 /// Codes a date or time value as a single string.
 private enum TOMLDateCoding {
     static func decode<T: TOMLDateText>(from decoder: any Decoder) throws -> T {
+        // A TOML document holds dates as dates, not as strings.
+        if let decoder = decoder as? TOMLDecoding {
+            return try decoder.cast(T.self)
+        }
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)
         guard let value = T(string) else {

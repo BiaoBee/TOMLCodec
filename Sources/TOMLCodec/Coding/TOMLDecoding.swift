@@ -5,6 +5,8 @@
 //  Created by Biao Luo on 20/12/2026.
 //
 
+import Foundation
+
 /// Decodes one parsed TOML value.
 struct TOMLDecoding: Decoder {
     let value: any TOMLValue
@@ -27,6 +29,19 @@ struct TOMLDecoding: Decoder {
         if type == Float.self {
             return try decodeFloat() as! T
         }
+        // These Foundation types have their own Codable forms, which TOML does not use.
+        if type == Date.self {
+            return try decodeDate() as! T
+        }
+        if type == URL.self {
+            return try decodeURL() as! T
+        }
+        if type == Data.self {
+            return try decodeData() as! T
+        }
+        if type == Decimal.self {
+            return try decodeDecimal() as! T
+        }
         if let integerType = type as? any FixedWidthInteger.Type {
             // TOML integers are 64-bit, so wider types are not supported.
             guard integerType.bitWidth <= 64 else {
@@ -37,7 +52,7 @@ struct TOMLDecoding: Decoder {
         return try T(from: self)
     }
 
-    private func cast<T>(_ type: T.Type) throws -> T {
+    func cast<T>(_ type: T.Type) throws -> T {
         guard let result = value as? T else {
             throw typeMismatch(type)
         }
@@ -76,14 +91,17 @@ struct TOMLDecoding: Decoder {
         self
     }
 
-    private func typeMismatch(_ type: Any.Type) -> DecodingError {
+    func typeMismatch(_ type: Any.Type) -> DecodingError {
         let expected =
-            if type == TOMLTable.self {
-                "table"
-            } else if type == TOMLArray.self {
-                "array"
-            } else {
-                "\(type)"
+            switch type {
+            case is TOMLTable.Type: "table"
+            case is TOMLArray.Type: "array"
+            case is TOMLLocalDate.Type: "local date"
+            case is TOMLLocalTime.Type: "local time"
+            case is TOMLLocalDateTime.Type: "local date-time"
+            case is TOMLOffsetDateTime.Type, is Date.Type: "offset date-time"
+            case is Decimal.Type: "integer or float"
+            default: "\(type)"
             }
         return .typeMismatch(
             type,
@@ -111,7 +129,7 @@ struct TOMLDecoding: Decoder {
         }
     }
 
-    private func dataCorrupted(_ description: String) -> DecodingError {
+    func dataCorrupted(_ description: String) -> DecodingError {
         .dataCorrupted(.init(codingPath: codingPath, debugDescription: description))
     }
 }
