@@ -33,6 +33,26 @@ struct TOMLFixtureTests {
         }
     }
 
+    @Test("Decode valid fixtures with TOMLDecoder")
+    func decodeValidFixtures() throws {
+        let fixtures = try TOMLTestFixture.fixtures(in: "valid")
+        #expect(fixtures.count == 214)
+        for fixture in fixtures {
+            do {
+                let decoded = try TOMLDecoder().decode(
+                    [String: AnyTOMLValue].self, from: Data(contentsOf: fixture.url))
+                let actual = try FixtureJSON.encode(table: decoded.mapValues(\.value))
+                let expected = try fixture.expectedJSON()
+                #expect(
+                    fixtureJSONEquals(actual, expected),
+                    "\(fixture.path): expected \(fixtureJSONDescription(expected)), got \(fixtureJSONDescription(actual))"
+                )
+            } catch {
+                #expect(Bool(false), "\(fixture.path): \(error)")
+            }
+        }
+    }
+
     @Test("Reject syntax-invalid fixtures")
     func rejectSyntaxInvalidFixtures() throws {
         let fixtures = try TOMLTestFixture.fixtures(in: "invalid")
@@ -160,6 +180,30 @@ struct TOMLFixtureTests {
         "invalid/encoding/bom-not-at-start-02.toml",
         "invalid/encoding/utf16-bom.toml",
     ]
+}
+
+/// Any TOML value, decoded as whichever type accepts it.
+private struct AnyTOMLValue: Decodable {
+    let value: any TOMLValue
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let scalarTypes: [any (Decodable & TOMLValue).Type] = [
+            TOMLLocalDate.self, TOMLLocalTime.self, TOMLLocalDateTime.self,
+            TOMLOffsetDateTime.self, Bool.self, Int64.self, Double.self, String.self,
+        ]
+        for type in scalarTypes {
+            if let scalar = try? container.decode(type) {
+                value = scalar
+                return
+            }
+        }
+        if let array = try? container.decode([AnyTOMLValue].self) {
+            value = array.map(\.value)
+        } else {
+            value = try container.decode([String: AnyTOMLValue].self).mapValues(\.value)
+        }
+    }
 }
 
 private struct TOMLTestFixture {

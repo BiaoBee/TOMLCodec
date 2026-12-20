@@ -6,9 +6,8 @@
 [![License](https://img.shields.io/github/license/BiaoBee/TOMLCodec)](https://github.com/BiaoBee/TOMLCodec/blob/main/LICENSE)
 
 TOMLCodec is a Swift package for parsing TOML 1.1 documents into plain Swift
-semantic values. It provides a small public API for applications and tools that
-need to read TOML configuration without taking a dependency on a full `Codable`
-decoder yet.
+semantic values, or decoding them into your own `Decodable` types. It provides a
+small public API for applications and tools that need to read TOML configuration.
 
 The parser validates TOML syntax and the semantic rules that matter when a
 document is materialized into a table, including duplicate keys, table
@@ -23,6 +22,7 @@ composition.
   - [Requirements](#requirements)
   - [Installation](#installation)
   - [Quick Start](#quick-start)
+  - [Decoding](#decoding)
   - [Public API](#public-api)
   - [Value Mapping](#value-mapping)
   - [Working with Tables](#working-with-tables)
@@ -35,6 +35,7 @@ composition.
 ## Features
 
 - Parses TOML 1.1 from `String` input.
+- Decodes `Decodable` types from `String` or UTF-8 `Data` with `TOMLDecoder`.
 - Returns dynamic Swift containers: dictionaries, arrays, scalars, and TOML
   date/time value types.
 - Supports TOML tables, dotted keys, quoted keys, inline tables, arrays, nested
@@ -123,6 +124,73 @@ let owner = table["owner"] as? TOMLTable
 let products = table["products"] as? TOMLArrayOfTables
 ```
 
+## Decoding
+
+`TOMLDecoder` decodes a document into your own types:
+
+```swift
+import Foundation
+import TOMLCodec
+
+struct Config: Decodable {
+    struct Server: Decodable {
+        let host: String
+        let port: Int
+        let timeout: Double?
+    }
+
+    let title: String
+    let created: Date
+    let server: Server
+}
+
+let source = """
+title = "Example"
+created = 2026-06-06T07:32:00Z
+
+[server]
+host = "127.0.0.1"
+port = 8080
+"""
+
+let config = try TOMLDecoder().decode(Config.self, from: source)
+```
+
+`decode(_:from:)` also accepts `Data`, which must be valid UTF-8 and may start
+with one byte-order mark.
+
+A value decodes only when its TOML type fits the Swift type:
+
+| Swift type | Decodes from |
+| --- | --- |
+| `String`, `Bool` | string, boolean |
+| `Int`, `UInt`, and sized variants up to 64 bits | integer that fits the type |
+| `Double`, `Float` | float only, so write `1.0` rather than `1` |
+| `Decimal` | integer or float (floats have `Double` precision) |
+| `URL` | string |
+| `Data` | Base64 string |
+| `Date` | offset date-time |
+| `TOMLLocalDate` and the other three date and time types | the matching TOML type |
+| struct, class, `[String: Value]` | table or inline table |
+| `[Value]` | array or array of tables |
+
+Unknown keys are ignored. Keys are not renamed, so use `CodingKeys` to map them.
+`Int128` and `UInt128` are not supported. In a custom `init(from:)`, read a
+`Date`, `URL`, `Data`, or `Decimal` from a container, for example with
+`container.decode(Date.self)`; calling `Date(from: decoder)` skips the rules
+above.
+
+Invalid TOML throws `TOMLError`. A document that does not match the type, or data
+that is not valid UTF-8, throws `DecodingError` with the key path of the value.
+
+```swift
+do {
+    _ = try TOMLDecoder().decode(Config.Server.self, from: "host = 'a'\nport = '80'")
+} catch DecodingError.typeMismatch(_, let context) {
+    print(context.codingPath.map(\.stringValue)) // ["port"]
+}
+```
+
 ## Public API
 
 The package intentionally exposes a compact API:
@@ -130,6 +198,14 @@ The package intentionally exposes a compact API:
 ```swift
 public struct TOML {
     public static func table(from source: String) throws -> TOMLTable
+}
+
+public struct TOMLDecoder: Sendable {
+    public var userInfo: [CodingUserInfoKey: any Sendable]
+
+    public init()
+    public func decode<T: Decodable>(_ type: T.Type, from source: String) throws -> T
+    public func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T
 }
 
 public protocol TOMLValue {}
@@ -223,7 +299,8 @@ profile.email = "tom@example.com" # throws TOMLError
 
 TOML has several date/time value families, and TOMLCodec keeps them distinct.
 Values come from parsed documents, or from TOML text such as
-`TOMLLocalDate("2026-06-06")`, which returns `nil` if the text is invalid. All
+`TOMLLocalDate("2026-06-06")`, which returns `nil` if the text is invalid.
+`TOMLLocalDate` can also be built from components, which are not validated. All
 four types are `Codable` and encode as one TOML string:
 
 ```toml
@@ -336,8 +413,9 @@ The fixture coverage includes:
 - Invalid syntax fixtures rejected by the source parser.
 - Invalid semantic-composition fixtures rejected while materializing the final
   table.
-- Invalid byte-encoding fixtures recorded as future `Data` input-boundary
-  coverage.
+- Invalid byte-encoding fixtures rejected by `TOMLDecoder` from `Data`.
+- Valid documents decoded again through `TOMLDecoder` and compared with the same
+  expectations.
 
 ## References
 
