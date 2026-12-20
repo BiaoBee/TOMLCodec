@@ -23,10 +23,6 @@ struct DecoderScalarTests {
         let server: Server
     }
 
-    private struct Box<Value: Decodable>: Decodable {
-        let value: Value
-    }
-
     @Test("Decode a nested struct, ignoring unknown keys")
     func decodeNestedStruct() throws {
         let source = """
@@ -52,20 +48,20 @@ struct DecoderScalarTests {
 
     @Test("Reject a type mismatch for every primitive")
     func rejectTypeMismatch() {
-        expectTypeMismatch(String.self, from: "1")
-        expectTypeMismatch(Bool.self, from: "1")
-        expectTypeMismatch(Double.self, from: "'1.0'")
-        expectTypeMismatch(Float.self, from: "'1.0'")
-        expectTypeMismatch(Int.self, from: "1.0")
-        expectTypeMismatch(Int8.self, from: "'1'")
-        expectTypeMismatch(Int16.self, from: "true")
-        expectTypeMismatch(Int32.self, from: "1.0")
-        expectTypeMismatch(Int64.self, from: "1.0")
-        expectTypeMismatch(UInt.self, from: "1.0")
-        expectTypeMismatch(UInt8.self, from: "1.0")
-        expectTypeMismatch(UInt16.self, from: "1.0")
-        expectTypeMismatch(UInt32.self, from: "1.0")
-        expectTypeMismatch(UInt64.self, from: "1.0")
+        expectMismatch(String.self, from: "1")
+        expectMismatch(Bool.self, from: "1")
+        expectMismatch(Double.self, from: "'1.0'")
+        expectMismatch(Float.self, from: "'1.0'")
+        expectMismatch(Int.self, from: "1.0")
+        expectMismatch(Int8.self, from: "'1'")
+        expectMismatch(Int16.self, from: "true")
+        expectMismatch(Int32.self, from: "1.0")
+        expectMismatch(Int64.self, from: "1.0")
+        expectMismatch(UInt.self, from: "1.0")
+        expectMismatch(UInt8.self, from: "1.0")
+        expectMismatch(UInt16.self, from: "1.0")
+        expectMismatch(UInt32.self, from: "1.0")
+        expectMismatch(UInt64.self, from: "1.0")
     }
 
     @Test("Decode the limits of each integer width and reject one past them")
@@ -76,24 +72,37 @@ struct DecoderScalarTests {
         try expectLimits(UInt8.self)
         try expectLimits(UInt16.self)
         try expectLimits(UInt32.self)
-        #expect(try decode(Int64.self, from: "\(Int64.min)") == .min)
-        #expect(try decode(UInt64.self, from: "\(Int64.max)") == UInt64(Int64.max))
+        #expect(try DecoderTestSupport.decode(Int64.self, from: "\(Int64.min)") == .min)
+        #expect(
+            try DecoderTestSupport.decode(UInt64.self, from: "\(Int64.max)") == UInt64(Int64.max))
         #expect(throws: DecodingError.self) {
-            try decode(UInt.self, from: "-1")
+            try DecoderTestSupport.decode(UInt.self, from: "-1")
         }
     }
 
     @Test("Reject an integer for a Double")
     func rejectIntegerForDouble() {
-        expectTypeMismatch(Double.self, from: "1")
+        expectMismatch(Double.self, from: "1")
     }
 
     @Test("Round to Float, and reject a value too large for it")
     func decodeFloat() throws {
-        #expect(try decode(Float.self, from: "0.1") == 0.1)
-        #expect(try decode(Float.self, from: "inf") == .infinity)
+        #expect(try DecoderTestSupport.decode(Float.self, from: "0.1") == 0.1)
+        #expect(try DecoderTestSupport.decode(Float.self, from: "inf") == .infinity)
         #expect(throws: DecodingError.self) {
-            try decode(Float.self, from: "1e40")
+            try DecoderTestSupport.decode(Float.self, from: "1e40")
+        }
+    }
+
+    @Test("Name TOML kinds in mismatch messages")
+    func describeMismatch() {
+        #expect {
+            try DecoderTestSupport.decode([String: Int].self, from: "[1]")
+        } throws: { error in
+            guard case DecodingError.typeMismatch(_, let context) = error else {
+                return false
+            }
+            return context.debugDescription == "expected table, found array"
         }
     }
 
@@ -143,7 +152,7 @@ struct DecoderScalarTests {
         let decoded = try TOMLDecoder().decode(Server.self, from: "\(server)\nnote = 'n'")
 
         #expect(decoded.note == "n")
-        expectPath(["note"]) {
+        DecoderTestSupport.expectTypeMismatch(path: ["note"]) {
             try TOMLDecoder().decode(Server.self, from: "\(server)\nnote = 1")
         }
     }
@@ -153,7 +162,7 @@ struct DecoderScalarTests {
         let decoded = try TOMLDecoder().decode(Flattened.self, from: "[server]\nport = 80")
 
         #expect(decoded.port == 80)
-        expectPath(["server", "port"]) {
+        DecoderTestSupport.expectTypeMismatch(path: ["server", "port"]) {
             try TOMLDecoder().decode(Flattened.self, from: "[server]\nport = 'x'")
         }
     }
@@ -183,10 +192,10 @@ struct DecoderScalarTests {
             try TOMLDecoder().decode(Wide.self, from: "value = 1")
         }
         #expect(throws: DecodingError.self) {
-            try decode(Int128.self, from: "1")
+            try DecoderTestSupport.decode(Int128.self, from: "1")
         }
         #expect {
-            try decode(UInt128.self, from: "1")
+            try DecoderTestSupport.decode(UInt128.self, from: "1")
         } throws: { error in
             guard case DecodingError.dataCorrupted(let context) = error else {
                 return false
@@ -203,38 +212,18 @@ struct DecoderScalarTests {
         }
     }
 
-    private func decode<Value: Decodable>(_ type: Value.Type, from text: String) throws -> Value {
-        try TOMLDecoder().decode(Box<Value>.self, from: "value = \(text)").value
-    }
-
-    private func expectTypeMismatch<Value: Decodable>(_ type: Value.Type, from text: String) {
-        #expect("\(type) from \(text)") {
-            try decode(type, from: text)
-        } throws: { error in
-            if case DecodingError.typeMismatch = error {
-                return true
-            }
-            return false
-        }
-    }
-
-    private func expectPath(_ path: [String], _ body: () throws -> some Any) {
-        #expect {
-            _ = try body()
-        } throws: { error in
-            guard case DecodingError.typeMismatch(_, let context) = error else {
-                return false
-            }
-            return context.codingPath.map(\.stringValue) == path
+    private func expectMismatch<Value: Decodable>(_ type: Value.Type, from text: String) {
+        DecoderTestSupport.expectTypeMismatch {
+            try DecoderTestSupport.decode(type, from: text)
         }
     }
 
     private func expectLimits<Value: FixedWidthInteger & Decodable>(_ type: Value.Type) throws {
-        #expect(try decode(type, from: "\(type.min)") == type.min)
-        #expect(try decode(type, from: "\(type.max)") == type.max)
+        #expect(try DecoderTestSupport.decode(type, from: "\(type.min)") == type.min)
+        #expect(try DecoderTestSupport.decode(type, from: "\(type.max)") == type.max)
         for value in [Int64(type.min) - 1, Int64(type.max) + 1] {
             #expect(throws: DecodingError.self) {
-                try decode(type, from: "\(value)")
+                try DecoderTestSupport.decode(type, from: "\(value)")
             }
         }
     }

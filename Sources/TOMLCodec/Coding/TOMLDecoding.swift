@@ -9,7 +9,12 @@
 struct TOMLDecoding: Decoder {
     let value: any TOMLValue
     let codingPath: [any CodingKey]
-    let userInfo: [CodingUserInfoKey: Any] = [:]
+    let userInfo: [CodingUserInfoKey: Any]
+
+    /// A decoder for a value found under `key` in this one.
+    func child(_ value: any TOMLValue, at key: any CodingKey) -> TOMLDecoding {
+        TOMLDecoding(value: value, codingPath: codingPath + [key], userInfo: userInfo)
+    }
 
     /// Decodes this value as `type`.
     ///
@@ -60,25 +65,50 @@ struct TOMLDecoding: Decoder {
 
     func container<Key: CodingKey>(keyedBy type: Key.Type) throws -> KeyedDecodingContainer<Key> {
         KeyedDecodingContainer(
-            TOMLKeyedDecoding(table: try cast(TOMLTable.self), codingPath: codingPath))
+            TOMLKeyedDecoding(parent: self, table: try cast(TOMLTable.self)))
     }
 
     func unkeyedContainer() throws -> any UnkeyedDecodingContainer {
-        throw dataCorrupted("arrays are not supported yet")
+        TOMLUnkeyedDecoding(parent: self, values: try cast(TOMLArray.self))
     }
 
     func singleValueContainer() throws -> any SingleValueDecodingContainer {
-        throw dataCorrupted("single values are not supported yet")
+        self
     }
 
     private func typeMismatch(_ type: Any.Type) -> DecodingError {
-        .typeMismatch(
+        let expected =
+            if type == TOMLTable.self {
+                "table"
+            } else if type == TOMLArray.self {
+                "array"
+            } else {
+                "\(type)"
+            }
+        return .typeMismatch(
             type,
             .init(
                 codingPath: codingPath,
-                debugDescription: "expected \(type), found \(Swift.type(of: value))"
+                debugDescription: "expected \(expected), found \(valueKind)"
             )
         )
+    }
+
+    /// The TOML name for the kind of value being decoded.
+    private var valueKind: String {
+        switch value {
+        case is String: "string"
+        case is Int64: "integer"
+        case is Double: "float"
+        case is Bool: "boolean"
+        case is TOMLLocalDate: "local date"
+        case is TOMLLocalTime: "local time"
+        case is TOMLLocalDateTime: "local date-time"
+        case is TOMLOffsetDateTime: "offset date-time"
+        case is TOMLTable: "table"
+        case is TOMLArray: "array"
+        default: "\(Swift.type(of: value))"
+        }
     }
 
     private func dataCorrupted(_ description: String) -> DecodingError {
@@ -86,60 +116,9 @@ struct TOMLDecoding: Decoder {
     }
 }
 
-/// Decodes the entries of a TOML table.
-private struct TOMLKeyedDecoding<Key: CodingKey>: KeyedDecodingContainerProtocol {
-    let table: TOMLTable
-    let codingPath: [any CodingKey]
-
-    var allKeys: [Key] {
-        table.keys.compactMap { Key(stringValue: $0) }
-    }
-
-    func contains(_ key: Key) -> Bool {
-        table[key.stringValue] != nil
-    }
-
+extension TOMLDecoding: SingleValueDecodingContainer {
     /// TOML has no null, so a present value is never nil.
-    func decodeNil(forKey key: Key) throws -> Bool {
-        _ = try decoding(forKey: key)
-        return false
-    }
-
-    func decode<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T {
-        try decoding(forKey: key).decode(type)
-    }
-
-    func nestedContainer<NestedKey: CodingKey>(
-        keyedBy type: NestedKey.Type,
-        forKey key: Key
-    ) throws -> KeyedDecodingContainer<NestedKey> {
-        try decoding(forKey: key).container(keyedBy: type)
-    }
-
-    func nestedUnkeyedContainer(forKey key: Key) throws -> any UnkeyedDecodingContainer {
-        try decoding(forKey: key).unkeyedContainer()
-    }
-
-    func superDecoder() throws -> any Decoder {
-        throw unsupportedSuperDecoder()
-    }
-
-    func superDecoder(forKey key: Key) throws -> any Decoder {
-        throw unsupportedSuperDecoder()
-    }
-
-    private func decoding(forKey key: Key) throws -> TOMLDecoding {
-        guard let value = table[key.stringValue] else {
-            throw DecodingError.keyNotFound(
-                key,
-                .init(codingPath: codingPath, debugDescription: "missing key \(key.stringValue)")
-            )
-        }
-        return TOMLDecoding(value: value, codingPath: codingPath + [key])
-    }
-
-    private func unsupportedSuperDecoder() -> DecodingError {
-        .dataCorrupted(
-            .init(codingPath: codingPath, debugDescription: "superDecoder is not supported yet"))
+    func decodeNil() -> Bool {
+        false
     }
 }
