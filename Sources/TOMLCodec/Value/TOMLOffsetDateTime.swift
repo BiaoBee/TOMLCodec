@@ -32,15 +32,22 @@ public struct TOMLOffsetDateTime: Equatable, Hashable, Sendable {
     /// Creates an offset date-time from an absolute instant and a fixed UTC
     /// offset.
     init?(_ date: Date, offsetMinutes: Int) {
-        var calendar = Calendar(identifier: .gregorian)
-        let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
-        guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {
+        // The magnitude limit rejects instants that have no meaningful calendar date.
+        guard TOMLConstants.validOffsetMinutes.contains(offsetMinutes),
+            abs(date.timeIntervalSince1970) < TOMLConstants.maximumEpochSeconds,
+            let localDate = TOMLGregorianDateFormatter.utcCalendar.date(
+                byAdding: .minute, value: offsetMinutes, to: date),
+            let fields = TOMLGregorianDateFormatter.components(from: localDate),
+            let year = fields.year, let month = fields.month, let day = fields.day,
+            let hour = fields.hour, let minute = fields.minute,
+            let second = fields.second, let nanosecond = fields.nanosecond
+        else {
             return nil
         }
-        calendar.timeZone = timeZone
         self.init(
-            localDate: TOMLLocalDate(date, calendar: calendar),
-            localTime: TOMLLocalTime(date, calendar: calendar),
+            localDate: TOMLLocalDate(year: year, month: month, day: day),
+            localTime: TOMLLocalTime(
+                hour: hour, minute: minute, second: second, nanosecond: nanosecond),
             offsetMinutes: offsetMinutes
         )
     }

@@ -206,8 +206,8 @@ final class TOMLSemanticTable {
             switch child {
             case .table(let table):
                 return table
-            case .arrayOfTables(let tables):
-                guard let table = tables.last else {
+            case .arrayOfTables(let array):
+                guard let table = array.tables.last else {
                     throw compositionError(
                         "empty array of tables", position: position)
                 }
@@ -279,11 +279,10 @@ final class TOMLSemanticTable {
         position: TOMLSourcePosition
     ) throws -> TOMLSemanticTable {
         let table = TOMLSemanticTable(state: .explicit)
-        if var child = entries[key] {
+        if let child = entries[key] {
             try child.append(table, position: position)
-            entries[key] = child
         } else {
-            entries[key] = .arrayOfTables([table])
+            entries[key] = .arrayOfTables(TOMLSemanticTableArray(first: table))
         }
         return table
     }
@@ -312,13 +311,28 @@ final class TOMLSemanticTable {
     }
 }
 
+/// The elements of an array of tables while it is being composed.
+///
+/// A reference type, so that appending an element does not copy the earlier ones.
+final class TOMLSemanticTableArray {
+    private(set) var tables: [TOMLSemanticTable]
+
+    init(first table: TOMLSemanticTable) {
+        tables = [table]
+    }
+
+    func append(_ table: TOMLSemanticTable) {
+        tables.append(table)
+    }
+}
+
 /// A temporary semantic tree node used while composing parser output into final TOML values.
 ///
 /// The final public result is plain Swift containers and scalar values. This node keeps only
 /// semantic shape; table-specific mutation and validation lives on `TOMLSemanticTable`.
 enum TOMLSemanticNode {
     case table(TOMLSemanticTable)
-    case arrayOfTables([TOMLSemanticTable])
+    case arrayOfTables(TOMLSemanticTableArray)
     case value(any TOMLValue)
 
     /// Materializes this node into its final public TOML value.
@@ -326,8 +340,8 @@ enum TOMLSemanticNode {
         switch self {
         case .table(let table):
             return try table.materializedTable() as TOMLTable
-        case .arrayOfTables(let tables):
-            return try tables.map { try $0.materializedTable() } as TOMLArrayOfTables
+        case .arrayOfTables(let array):
+            return try array.tables.map { try $0.materializedTable() } as TOMLArrayOfTables
         case .value(let value):
             return value
         }
@@ -344,14 +358,13 @@ enum TOMLSemanticNode {
     }
 
     /// Appends a new table to an existing array-of-tables node.
-    mutating func append(
+    func append(
         _ table: TOMLSemanticTable,
         position: TOMLSourcePosition
     ) throws {
         switch self {
-        case .arrayOfTables(var tables):
-            tables.append(table)
-            self = .arrayOfTables(tables)
+        case .arrayOfTables(let array):
+            array.append(table)
         case .table, .value:
             throw compositionError(
                 "array of tables conflicts with existing value",
@@ -361,6 +374,9 @@ enum TOMLSemanticNode {
     }
 
     /// Returns this table only when dotted keys are allowed to extend its state.
+    ///
+    /// Extending an implicit table defines it, so it becomes `dotted` and a later
+    /// header cannot redefine it.
     func resolveDottedKeyTable(
         isInlineTable: Bool,
         position: TOMLSourcePosition
@@ -378,6 +394,9 @@ enum TOMLSemanticNode {
                     "dotted key cannot extend an explicitly defined table",
                     position: position
                 )
+            }
+            if table.state == .implicit {
+                table.state = .dotted
             }
             return table
         case .arrayOfTables, .value:

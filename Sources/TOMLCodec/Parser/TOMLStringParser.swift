@@ -44,7 +44,7 @@ extension TOMLStringParser {
             guard !scalar.isTOMLNewlineCharacter else {
                 throw error("basic string must end before newline")
             }
-            if cursor.match("\\") {
+            if cursor.match(.backslash) {
                 result.unicodeScalars.append(try parseEscape())
             } else {
                 guard !scalar.isForbiddenSingleLineControl else {
@@ -124,7 +124,7 @@ extension TOMLStringParser {
         {
             return true
         }
-        if cursor.match("\\") {
+        if cursor.match(.backslash) {
             if try skipFoldedNewline() {
                 return false
             }
@@ -283,7 +283,7 @@ extension TOMLStringParser {
         if cursor.matchNewline() {
             return true
         }
-        guard cursor.current != "\r" else {
+        guard cursor.current != .carriageReturn else {
             throw error(
                 "carriage return must be followed by a line feed",
                 at: cursor.scalarPosition

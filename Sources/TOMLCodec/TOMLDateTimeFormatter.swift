@@ -102,7 +102,7 @@ enum TOMLDateTimeFormatter {
             "\(try format(value.localDate))T\(try format(value.localTime))\(formatOffset(value.offsetMinutes))"
     }
 
-    private static func validate(_ value: TOMLLocalDate) throws {
+    fileprivate static func validate(_ value: TOMLLocalDate) throws {
         guard (0...9999).contains(value.year) else {
             throw TOMLDateTimeFormatError.invalid("year must contain four digits")
         }
@@ -114,7 +114,7 @@ enum TOMLDateTimeFormatter {
         }
     }
 
-    private static func validate(_ value: TOMLLocalTime) throws {
+    fileprivate static func validate(_ value: TOMLLocalTime) throws {
         guard (0...23).contains(value.hour) else {
             throw TOMLDateTimeFormatError.invalid("hour must be between 0 and 23")
         }
@@ -130,7 +130,7 @@ enum TOMLDateTimeFormatter {
     }
 
     private static func validate(offsetMinutes: Int) throws {
-        guard (-1439...1439).contains(offsetMinutes) else {
+        guard TOMLConstants.validOffsetMinutes.contains(offsetMinutes) else {
             throw TOMLDateTimeFormatError.invalid("offset must be between -23:59 and +23:59")
         }
     }
@@ -154,28 +154,12 @@ enum TOMLDateTimeFormatter {
         _ components: DateComponents,
         format: String
     ) throws -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        var components = components
-        // Foundation uses era 0, year 1 for the RFC 3339 extended year 0000.
-        if components.year == 0 {
-            components.era = 0
-            components.year = 1
-        }
         // Date cannot store leap seconds; the formatter pattern emits the
         // preserved lexical second after the remaining fields are rendered.
-        if components.second == 60 {
-            components.second = 59
-        }
-        guard let date = calendar.date(from: components) else {
+        guard let date = TOMLGregorianDateFormatter.date(from: components) else {
             throw TOMLDateTimeFormatError.invalid("date-time components cannot be represented")
         }
-        let formatter = Foundation.DateFormatter()
-        formatter.calendar = calendar
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = format
-        return formatter.string(from: date)
+        return TOMLGregorianDateFormatter(format: format).string(from: date)
     }
 
     private static func twoDigits(_ value: Int) -> String {
@@ -261,7 +245,7 @@ private struct DateTimeParser {
         try consume("-")
         let day = try parseDigits(count: 2, name: "day")
         let date = TOMLLocalDate(year: year, month: month, day: day)
-        _ = try TOMLDateTimeFormatter.format(date)
+        try TOMLDateTimeFormatter.validate(date)
         return date
     }
 
@@ -283,7 +267,7 @@ private struct DateTimeParser {
             second: second,
             nanosecond: nanosecond
         )
-        _ = try TOMLDateTimeFormatter.format(time)
+        try TOMLDateTimeFormatter.validate(time)
         return time
     }
 

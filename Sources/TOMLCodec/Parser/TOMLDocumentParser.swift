@@ -191,7 +191,7 @@ extension TOMLDocumentParser {
         if cursor.matchNewline() {
             return true
         }
-        guard cursor.current != "\r" else {
+        guard cursor.current != .carriageReturn else {
             throw error("carriage return must be followed by a line feed")
         }
         return false
