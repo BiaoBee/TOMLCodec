@@ -222,7 +222,9 @@ profile.email = "tom@example.com" # throws TOMLError
 ## Date and Time Values
 
 TOML has several date/time value families, and TOMLCodec keeps them distinct.
-These types are accessed from parsed TOML values, not created directly:
+Values come from parsed documents, or from TOML text such as
+`TOMLLocalDate("2026-06-06")`, which returns `nil` if the text is invalid. All
+four types are `Codable` and encode as one TOML string:
 
 ```toml
 created = 2026-06-06

@@ -11,8 +11,8 @@ fixture corpus for TOML 1.1.
 
 The latest full run passes:
 
-- 97 Swift tests
-- 14 Swift Testing suites
+- 105 Swift tests
+- 15 Swift Testing suites
 - 214 third-party valid TOML 1.1 fixtures accepted and compared with upstream
   tagged JSON results
 - 397 third-party invalid syntax fixtures rejected
@@ -51,6 +51,7 @@ examples that the document-level corpus does not directly observe:
 - `TOMLCoreTests`
 - `TOMLSemanticComposerTests`
 - `TOMLRobustnessTests`
+- `DateCodingTests`
 - `TOMLGregorianDateFormatterTests`
 - `PublicAPITests`
 - `ReadmeExamplesTests`
