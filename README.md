@@ -271,10 +271,10 @@ let modified = table["modified"] as? TOMLLocalDateTime
 if let modified {
     // Resolve using a calendar and time zone
     let calendar = Calendar(identifier: .gregorian)
-    let instant = modified.date(calendar: calendar)
-    
+    let calendarInstant = modified.date(calendar: calendar)
+
     // Or resolve using a fixed UTC offset
-    let instant = modified.date(offsetMinutes: 0)
+    let offsetInstant = modified.date(offsetMinutes: 0)
 }
 
 let published = table["published"] as? TOMLOffsetDateTime
@@ -285,6 +285,10 @@ if let published {
 ```
 
 The parser validates date/time text before constructing parsed values.
+
+`TOMLOffsetDateTime.date` and `date(offsetMinutes:)` apply Gregorian rules to
+every year, as TOML requires. `date(calendar:)` follows the calendar you pass in;
+Foundation's Gregorian calendar uses Julian rules before October 1582.
 
 ## Error Handling
 
@@ -314,6 +318,9 @@ Common rejected documents include:
 - Attempts to treat an existing scalar as a table.
 - Attempts to extend an inline table after it has been defined.
 - Array-of-tables conflicts.
+- A key or table header with more than 64 parts.
+- A value nested more than 64 levels deep, counting arrays, inline tables, and
+  dotted keys inside inline tables.
 
 ## TOML Coverage
 

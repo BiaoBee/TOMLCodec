@@ -17,6 +17,10 @@ struct TOMLCursor {
 
     init(_ source: String) {
         scalars = Array(source.unicodeScalars)
+        // A byte-order mark is allowed only at the very start of a document.
+        if scalars.first == .byteOrderMark {
+            scalarOffset = 1
+        }
     }
 
     var current: Unicode.Scalar? {
@@ -56,12 +60,12 @@ struct TOMLCursor {
     }
 
     mutating func matchNewline() -> Bool {
-        if match("\n") {
+        if match(.lineFeed) {
             scalarPosition = TOMLSourcePosition(line: scalarPosition.line + 1, column: 1)
             return true
         }
-        guard current == "\r", scalars.indices.contains(scalarOffset + 1),
-            scalars[scalarOffset + 1] == "\n"
+        guard current == .carriageReturn, scalars.indices.contains(scalarOffset + 1),
+            scalars[scalarOffset + 1] == .lineFeed
         else {
             return false
         }

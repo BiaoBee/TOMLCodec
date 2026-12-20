@@ -6,31 +6,20 @@
 //
 
 extension Unicode.Scalar {
-    static let leftBracket: Self = "["
-    static let rightBracket: Self = "]"
-    static let leftBrace: Self = "{"
-    static let rightBrace: Self = "}"
-    static let comma: Self = ","
-    static let equalsSign: Self = "="
-    static let commentMarker: Self = "#"
-    static let dot: Self = "."
-    static let doubleQuote: Self = "\""
-    static let singleQuote: Self = "'"
-
     var isTOMLBareKeyCharacter: Bool {
         (value >= 65 && value <= 90)
             || (value >= 97 && value <= 122)
             || (value >= 48 && value <= 57)
-            || self == "_"
-            || self == "-"
+            || self == .underscore
+            || self == .hyphen
     }
 
     var isTOMLHorizontalWhitespace: Bool {
-        self == " " || self == "\t"
+        self == .space || self == .tab
     }
 
     var isTOMLNewlineCharacter: Bool {
-        self == "\n" || self == "\r"
+        self == .lineFeed || self == .carriageReturn
     }
 
     var isForbiddenSingleLineControl: Bool {

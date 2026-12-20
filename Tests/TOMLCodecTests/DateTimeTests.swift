@@ -144,4 +144,72 @@ struct DateTimeTests {
             localTime.dateComponents
                 == DateComponents(hour: 24, minute: 61, second: 62, nanosecond: 1_000_000_000))
     }
+
+    // Expected seconds come from Python's proleptic Gregorian `datetime`.
+    @Test(
+        "Apply Gregorian rules before October 1582",
+        arguments: [
+            (1, 1, 1, -62_135_596_800),
+            (1000, 1, 1, -30_610_224_000),
+            (1582, 10, 10, -12_219_724_800),
+            (1582, 10, 20, -12_218_860_800),
+        ])
+    func applyProlepticGregorianRules(year: Int, month: Int, day: Int, seconds: Int) throws {
+        let localDate = TOMLLocalDate(year: year, month: month, day: day)
+        let value = TOMLOffsetDateTime(
+            localDate: localDate,
+            localTime: TOMLLocalTime(hour: 0, minute: 0),
+            offsetMinutes: 0
+        )
+        let instant = Date(timeIntervalSince1970: Double(seconds))
+
+        #expect(value.date == instant)
+        #expect(TOMLOffsetDateTime(instant, offsetMinutes: 0) == value)
+        #expect(
+            try TOMLDateTimeFormatter.format(localDate)
+                == String(format: "%04d-%02d-%02d", year, month, day))
+    }
+
+    @Test("Keep an instant just before midnight on its own day", arguments: [1582, 2026])
+    func keepInstantBeforeMidnight(year: Int) throws {
+        let formatter = TOMLGregorianDateFormatter(format: "uuuu-MM-dd")
+        let midnight = try #require(formatter.date(from: "\(year)-10-10"))
+        let value = try #require(
+            TOMLOffsetDateTime(midnight.addingTimeInterval(-0.0001), offsetMinutes: 0))
+
+        #expect(value.localDate == TOMLLocalDate(year: year, month: 10, day: 9))
+        #expect(value.localTime.hour == 23)
+        #expect(value.localTime.second == 59)
+    }
+
+    @Test("Keep the fraction and roll a leap second into the next second")
+    func applyFractionAndLeapSecond() {
+        let value = TOMLLocalDateTime(
+            date: TOMLLocalDate(year: 1970, month: 1, day: 1),
+            time: TOMLLocalTime(hour: 0, minute: 0, second: 60, nanosecond: 250_000_000)
+        )
+
+        #expect(value.date(offsetMinutes: 0) == Date(timeIntervalSince1970: 60.25))
+        #expect(value.date(offsetMinutes: 60) == Date(timeIntervalSince1970: -3539.75))
+    }
+
+    @Test("Reject offsets just outside the TOML range", arguments: [-1440, 1440])
+    func rejectOffsetsOutsideRange(offsetMinutes: Int) {
+        let value = TOMLLocalDateTime(
+            date: TOMLLocalDate(year: 1970, month: 1, day: 1),
+            time: TOMLLocalTime(hour: 0, minute: 0)
+        )
+
+        #expect(value.date(offsetMinutes: offsetMinutes) == nil)
+        #expect(
+            TOMLOffsetDateTime(Date(timeIntervalSince1970: 0), offsetMinutes: offsetMinutes) == nil)
+    }
+
+    @Test("Support every TOML offset", arguments: [-1439, -1081, 1081, 1439])
+    func supportEveryTOMLOffset(offsetMinutes: Int) throws {
+        let instant = Date(timeIntervalSince1970: 0)
+        let value = try #require(TOMLOffsetDateTime(instant, offsetMinutes: offsetMinutes))
+
+        #expect(value.date == instant)
+    }
 }

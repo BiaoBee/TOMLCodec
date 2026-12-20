@@ -16,6 +16,9 @@ struct TOMLKeyParser {
         var components = [try parseKeyComponent()]
         cursor.skipHorizontalWhitespace()
         while cursor.match(.dot) {
+            guard components.count < TOMLConstants.maximumNestingDepth else {
+                throw error("key path is nested too deeply")
+            }
             cursor.skipHorizontalWhitespace()
             components.append(try parseKeyComponent())
             cursor.skipHorizontalWhitespace()

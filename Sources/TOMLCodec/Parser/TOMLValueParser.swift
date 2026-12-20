@@ -11,17 +11,21 @@ struct TOMLValueParser {
     var cursor: TOMLCursor
 
     mutating func parseValue(
-        terminatingAt terminators: Set<Unicode.Scalar> = []
+        terminatingAt terminators: Set<Unicode.Scalar> = [],
+        depth: Int = 0
     ) throws -> TOMLDocument.Value {
         switch cursor.current {
         case .doubleQuote:
             return .string(try parseBasicString())
         case .singleQuote:
             return .string(try parseLiteralString())
+        case .leftBracket where depth >= TOMLConstants.maximumNestingDepth,
+            .leftBrace where depth >= TOMLConstants.maximumNestingDepth:
+            throw error("value is nested too deeply")
         case .leftBracket:
-            return try parseArray()
+            return try parseArray(depth: depth + 1)
         case .leftBrace:
-            return try parseInlineTable()
+            return try parseInlineTable(depth: depth + 1)
         default:
             return try parseBareValue(terminatingAt: terminators)
         }
@@ -103,7 +107,7 @@ struct TOMLValueParser {
         }
     }
 
-    private mutating func parseArray() throws -> TOMLDocument.Value {
+    private mutating func parseArray(depth: Int) throws -> TOMLDocument.Value {
         cursor.advance()
         try skipCollectionTrivia()
         var values: [TOMLDocument.Value] = []
@@ -115,7 +119,7 @@ struct TOMLValueParser {
                 throw error("unterminated array")
             }
             values.append(
-                try parseValue(terminatingAt: [.comma, .rightBracket])
+                try parseValue(terminatingAt: [.comma, .rightBracket], depth: depth)
             )
             try skipCollectionTrivia()
             if cursor.match(.rightBracket) {
@@ -134,7 +138,7 @@ struct TOMLValueParser {
         }
     }
 
-    private mutating func parseInlineTable() throws -> TOMLDocument.Value {
+    private mutating func parseInlineTable(depth: Int) throws -> TOMLDocument.Value {
         cursor.advance()
         try skipCollectionTrivia()
         var keyValues: [KeyValuePair] = []
@@ -145,7 +149,7 @@ struct TOMLValueParser {
             guard !cursor.isAtEnd else {
                 throw error("unterminated inline table")
             }
-            keyValues.append(try parseInlineTableKeyValue())
+            keyValues.append(try parseInlineTableKeyValue(depth: depth))
             try skipCollectionTrivia()
             if cursor.match(.rightBrace) {
                 return .inlineTable(keyValues)
@@ -163,7 +167,7 @@ struct TOMLValueParser {
         }
     }
 
-    private mutating func parseInlineTableKeyValue() throws -> KeyValuePair {
+    private mutating func parseInlineTableKeyValue(depth: Int) throws -> KeyValuePair {
         let position = cursor.scalarPosition
         var keyParser = TOMLKeyParser(cursor: cursor)
         let keyPath = try keyParser.parseKeyPath()
@@ -172,7 +176,11 @@ struct TOMLValueParser {
             throw error("expected '=' after key")
         }
         cursor.skipHorizontalWhitespace()
-        let value = try parseValue(terminatingAt: [.comma, .rightBrace])
+        // Each dotted component before the last one adds another table level.
+        let value = try parseValue(
+            terminatingAt: [.comma, .rightBrace],
+            depth: depth + keyPath.components.count - 1
+        )
         return KeyValuePair(keyPath: keyPath, value: value, position: position)
     }
 
@@ -229,12 +237,12 @@ struct TOMLValueParser {
         guard
             token.unicodeScalars.allSatisfy({
                 $0.hexadecimalDigit.map { $0 < 10 } == true
-                    || $0 == "_"
-                    || $0 == "+"
-                    || $0 == "-"
-                    || $0 == "."
-                    || $0 == "e"
-                    || $0 == "E"
+                    || $0 == .underscore
+                    || $0 == .plusSign
+                    || $0 == .hyphen
+                    || $0 == .dot
+                    || $0 == .lowercaseE
+                    || $0 == .uppercaseE
             })
         else {
             return nil
@@ -293,7 +301,7 @@ struct TOMLValueParser {
         if cursor.matchNewline() {
             return true
         }
-        guard cursor.current != "\r" else {
+        guard cursor.current != .carriageReturn else {
             throw error(
                 "carriage return must be followed by a line feed",
                 at: cursor.scalarPosition
@@ -344,7 +352,7 @@ extension String {
         }
         var previousWasUnderscore = false
         for scalar in body.unicodeScalars {
-            if scalar == "_" {
+            if scalar == .underscore {
                 guard !previousWasUnderscore else {
                     return false
                 }

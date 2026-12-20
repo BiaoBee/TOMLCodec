@@ -55,15 +55,21 @@ public struct TOMLLocalDateTime: Equatable, Hashable, Sendable {
 
     /// Resolves this local date-time using a fixed UTC offset.
     ///
-    /// The value is `nil` if Foundation does not support the requested offset
-    /// or cannot construct an instant from the components.
+    /// Gregorian rules apply to every year. The value is `nil` if the offset is
+    /// outside -23:59 to +23:59.
     public func date(offsetMinutes: Int) -> Date? {
-        var calendar = Calendar(identifier: .gregorian)
-        let (offsetSeconds, overflow) = offsetMinutes.multipliedReportingOverflow(by: 60)
-        guard !overflow, let timeZone = TimeZone(secondsFromGMT: offsetSeconds) else {
+        guard TOMLConstants.validOffsetMinutes.contains(offsetMinutes) else {
             return nil
         }
-        calendar.timeZone = timeZone
-        return date(calendar: calendar)
+        guard let utc = TOMLGregorianDateFormatter.date(from: dateComponents) else {
+            return nil
+        }
+        // Date cannot store a leap second, so it counts as the following second.
+        let correction = DateComponents(
+            minute: -offsetMinutes,
+            second: time.second == 60 ? 1 : 0,
+            nanosecond: time.nanosecond
+        )
+        return TOMLGregorianDateFormatter.utcCalendar.date(byAdding: correction, to: utc)
     }
 }
