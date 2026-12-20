@@ -37,6 +37,13 @@ struct TOMLGregorianDateFormatter {
     /// Missing time fields are zero, and nanoseconds are ignored. `Date` cannot
     /// store a leap second, so second 60 gives the instant of second 59.
     static func date(from components: DateComponents) -> Date? {
+        // Calendar agrees with the formatter after 1582 and is far faster.
+        if let year = components.year, year > 1582 {
+            var wholeSeconds = components
+            wholeSeconds.second = min(components.second ?? 0, 59)
+            wholeSeconds.nanosecond = 0
+            return utcCalendar.date(from: wholeSeconds)
+        }
         let text = String(
             format: "%04d-%02d-%02d %02d:%02d:%02d",
             components.year ?? 0, components.month ?? 0, components.day ?? 0,

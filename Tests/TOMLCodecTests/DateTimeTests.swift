@@ -153,6 +153,8 @@ struct DateTimeTests {
             (1000, 1, 1, -30_610_224_000),
             (1582, 10, 10, -12_219_724_800),
             (1582, 10, 20, -12_218_860_800),
+            (1582, 12, 31, -12_212_640_000),
+            (1583, 1, 1, -12_212_553_600),
         ])
     func applyProlepticGregorianRules(year: Int, month: Int, day: Int, seconds: Int) throws {
         let localDate = TOMLLocalDate(year: year, month: month, day: day)
