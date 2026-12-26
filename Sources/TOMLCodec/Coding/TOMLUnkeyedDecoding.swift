@@ -69,6 +69,6 @@ struct TOMLUnkeyedDecoding: UnkeyedDecodingContainer {
                 .init(codingPath: codingPath + [key], debugDescription: "no more elements")
             )
         }
-        return parent.child(values[currentIndex], at: key)
+        return try parent.child(values[currentIndex], at: key)
     }
 }

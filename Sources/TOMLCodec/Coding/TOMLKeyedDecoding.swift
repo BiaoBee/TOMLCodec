@@ -58,6 +58,6 @@ struct TOMLKeyedDecoding<Key: CodingKey>: KeyedDecodingContainerProtocol {
                 .init(codingPath: codingPath, debugDescription: "missing key \(key.stringValue)")
             )
         }
-        return parent.child(value, at: key)
+        return try parent.child(value, at: key)
     }
 }

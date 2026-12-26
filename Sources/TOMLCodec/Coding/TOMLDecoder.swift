@@ -10,7 +10,8 @@ import Foundation
 /// Decodes TOML documents into `Decodable` types.
 ///
 /// TOML types are not converted into one another: an integer does not decode as a
-/// `Double`. Unknown keys are ignored.
+/// `Double`. Unknown keys are ignored. Decoding paths are limited to 64 keys and
+/// array indices.
 public struct TOMLDecoder: Sendable {
     /// Values that a type's `init(from:)` can read through `Decoder.userInfo`.
     public var userInfo: [CodingUserInfoKey: any Sendable] = [:]

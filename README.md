@@ -182,6 +182,8 @@ above.
 
 Invalid TOML throws `TOMLError`. A document that does not match the type, or data
 that is not valid UTF-8, throws `DecodingError` with the key path of the value.
+Decoding paths are limited to 64 components, counting both keys and array
+indices; deeper paths throw `DecodingError.dataCorrupted`.
 
 ```swift
 do {

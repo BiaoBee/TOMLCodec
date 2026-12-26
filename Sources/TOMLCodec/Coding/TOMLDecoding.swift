@@ -14,8 +14,13 @@ struct TOMLDecoding: Decoder {
     let userInfo: [CodingUserInfoKey: Any]
 
     /// A decoder for a value found under `key` in this one.
-    func child(_ value: any TOMLValue, at key: any CodingKey) -> TOMLDecoding {
-        TOMLDecoding(value: value, codingPath: codingPath + [key], userInfo: userInfo)
+    func child(_ value: any TOMLValue, at key: any CodingKey) throws -> TOMLDecoding {
+        let path = codingPath + [key]
+        guard path.count <= TOMLConstants.maximumNestingDepth else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: path, debugDescription: "decoding path is nested too deeply"))
+        }
+        return TOMLDecoding(value: value, codingPath: path, userInfo: userInfo)
     }
 
     /// Decodes this value as `type`.
