@@ -22,8 +22,9 @@ struct TOMLRobustnessTests {
 
     private static let limit = TOMLConstants.maximumNestingDepth
 
-    private static func arrays(_ depth: Int) -> String {
-        "a = " + String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
+    private static func arrays(_ depth: Int, around value: String = "1") -> String {
+        "a = " + String(repeating: "[", count: depth) + value
+            + String(repeating: "]", count: depth)
     }
 
     private static func inlineTables(_ depth: Int, around value: String = "1") -> String {
@@ -74,6 +75,96 @@ struct TOMLRobustnessTests {
         }
 
         #expect(parsed)
+    }
+
+    private struct RecursiveValue: Decodable {
+        private struct Key: CodingKey {
+            let stringValue: String
+            let intValue: Int? = nil
+
+            init?(stringValue: String) {
+                self.stringValue = stringValue
+            }
+
+            init?(intValue: Int) {
+                return nil
+            }
+        }
+
+        init(from decoder: any Decoder) throws {
+            if (try? decoder.singleValueContainer().decode(Int.self)) != nil {
+                return
+            }
+            if var array = try? decoder.unkeyedContainer() {
+                while !array.isAtEnd {
+                    _ = try array.decode(Self.self)
+                }
+            } else {
+                let table = try decoder.container(keyedBy: Key.self)
+                for key in table.allKeys {
+                    _ = try table.decode(Self.self, forKey: key)
+                }
+            }
+        }
+    }
+
+    private struct RecursiveAnyValue: Decodable {
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            let scalarTypes: [any Decodable.Type] = [
+                TOMLLocalDate.self, TOMLLocalTime.self, TOMLLocalDateTime.self,
+                TOMLOffsetDateTime.self, Bool.self, Int64.self, Double.self, String.self,
+            ]
+            for type in scalarTypes {
+                if (try? container.decode(type)) != nil {
+                    return
+                }
+            }
+            if (try? container.decode([Self].self)) == nil {
+                _ = try container.decode([String: Self].self)
+            }
+        }
+    }
+
+    @Test("Limit decoding paths including keys and array indices")
+    func limitDecodingPath() throws {
+        let accepted = Self.arrays(Self.limit - 1)
+        _ = try TOMLDecoder().decode([String: RecursiveValue].self, from: accepted)
+
+        let rejected = Self.arrays(Self.limit)
+        #expect {
+            _ = try TOMLDecoder().decode([String: RecursiveValue].self, from: rejected)
+        } throws: { error in
+            guard case DecodingError.dataCorrupted(let context) = error else { return false }
+            return context.codingPath.count == Self.limit + 1
+        }
+    }
+
+    @Test("Reject deeply nested decoding on a small thread stack")
+    func rejectDeepDecodingOnSmallStack() async {
+        let key = Self.keyPath(Self.limit)
+        let value = Self.inlineTables(Self.limit - 1, around: "{\(key) = 1}")
+        let source = "[\(key)]\n\(key) = \(value)"
+        let accepted = Self.arrays(Self.limit - 1)
+
+        let rejected = await withCheckedContinuation { continuation in
+            let thread = Thread {
+                do {
+                    _ = try TOMLDecoder().decode([String: RecursiveValue].self, from: accepted)
+                    _ = try TOMLDecoder().decode([String: RecursiveAnyValue].self, from: accepted)
+                    _ = try TOMLDecoder().decode([String: RecursiveAnyValue].self, from: source)
+                    continuation.resume(returning: false)
+                } catch DecodingError.dataCorrupted(let context) {
+                    continuation.resume(returning: context.codingPath.count == Self.limit + 1)
+                } catch {
+                    continuation.resume(returning: false)
+                }
+            }
+            thread.stackSize = 512 * 1024
+            thread.start()
+        }
+
+        #expect(rejected)
     }
 
     @Test("Skip a leading byte-order mark")

@@ -4,21 +4,21 @@ Status as of 2026-12-20.
 
 ## Summary
 
-The current parser and semantic composer milestone is covered by focused Swift
+The parser, semantic composer and decoder are covered by focused Swift
 unit tests and the third-party
 [`toml-lang/toml-test`](https://github.com/toml-lang/toml-test) `v2.2.0`
 fixture corpus for TOML 1.1.
 
 The latest full run passes:
 
-- 97 Swift tests
-- 14 Swift Testing suites
+- 141 Swift tests
+- 19 Swift Testing suites
 - 214 third-party valid TOML 1.1 fixtures accepted and compared with upstream
   tagged JSON results
+- 214 third-party valid fixtures decoded with `TOMLDecoder` against the same JSON
 - 397 third-party invalid syntax fixtures rejected
 - 59 third-party invalid semantic-composition fixtures rejected
-- 11 third-party invalid encoding fixtures confirmed as deferred to a future
-  `Data` decoder boundary
+- 11 third-party invalid encoding fixtures rejected by `TOMLDecoder` from `Data`
 
 ## Fixture Corpus
 
@@ -30,9 +30,9 @@ preserved in that directory.
 
 | Fixture group | Count | Current handling |
 | --- | ---: | --- |
-| Valid TOML 1.1 documents | 214 | Parsed and compared with upstream tagged JSON |
+| Valid TOML 1.1 documents | 214 | Parsed and decoded, both compared with upstream tagged JSON |
 | Invalid syntax documents | 397 | Rejected by `TOMLDocumentParser` |
-| Invalid encoding documents | 11 | Deferred to a future `Data` decoder boundary |
+| Invalid encoding documents | 11 | Rejected by `TOMLDecoder` from `Data` |
 | Invalid semantic-composition documents | 59 | Rejected by `TOMLSemanticComposer` |
 | Total upstream TOML 1.1 fixtures | 681 | Accounted for |
 
@@ -51,6 +51,11 @@ examples that the document-level corpus does not directly observe:
 - `TOMLCoreTests`
 - `TOMLSemanticComposerTests`
 - `TOMLRobustnessTests`
+- `DateCodingTests`
+- `DecoderScalarTests`
+- `DecoderContainerTests`
+- `DecoderDataTests`
+- `DecoderSpecialTypeTests`
 - `TOMLGregorianDateFormatterTests`
 - `PublicAPITests`
 - `ReadmeExamplesTests`
@@ -73,11 +78,11 @@ cover:
 
 ## Current Limits
 
-- Fixture result comparison encodes the production `TOML.table(from:)` result
-  into the upstream tagged JSON shape before comparing against third-party
-  expectation files.
-- The parser accepts `String`. Invalid UTF-8 byte sequences must be rejected by
-  a future `Data` decoder entry point before source parsing.
+- Fixture result comparison encodes the `TOML.table(from:)` and `TOMLDecoder`
+  results into the upstream tagged JSON shape before comparing against
+  third-party expectation files.
+- The parser accepts `String`. Invalid UTF-8 byte sequences are rejected by
+  `TOMLDecoder.decode(_:from: Data)` before source parsing.
 
 ## Verification
 
