@@ -67,7 +67,7 @@ import PackageDescription
 let package = Package(
     name: "Example",
     dependencies: [
-        .package(url: "https://github.com/BiaoBee/TOMLCodec.git", from: "0.1.0")
+        .package(url: "https://github.com/BiaoBee/TOMLCodec.git", from: "0.2.0")
     ],
     targets: [
         .executableTarget(
@@ -303,7 +303,9 @@ TOML has several date/time value families, and TOMLCodec keeps them distinct.
 Values come from parsed documents, or from TOML text such as
 `TOMLLocalDate("2026-06-06")`, which returns `nil` if the text is invalid.
 `TOMLLocalDate` can also be built from components, which are not validated. All
-four types are `Codable` and encode as one TOML string:
+four types are `Codable`; with encoders such as `JSONEncoder`, they encode as
+strings containing TOML date/time text. In TOML documents they appear as
+date/time values:
 
 ```toml
 created = 2026-06-06
