@@ -11,6 +11,50 @@ import Testing
 
 @Suite("README examples")
 struct ReadmeExamplesTests {
+    private struct Config: Decodable {
+        struct Server: Decodable {
+            let host: String
+            let port: Int
+            let timeout: Double?
+        }
+
+        let title: String
+        let created: Date
+        let server: Server
+    }
+
+    @Test("Decoding - nested struct with a Date")
+    func decodingNestedStruct() throws {
+        let source = """
+            title = "Example"
+            created = 2026-06-06T07:32:00Z
+
+            [server]
+            host = "127.0.0.1"
+            port = 8080
+            """
+
+        let config = try TOMLDecoder().decode(Config.self, from: source)
+
+        #expect(config.title == "Example")
+        #expect(config.created == TOMLOffsetDateTime("2026-06-06T07:32:00Z")?.date)
+        #expect(config.server.host == "127.0.0.1")
+        #expect(config.server.port == 8080)
+        #expect(config.server.timeout == nil)
+    }
+
+    @Test("Decoding - key path of a type mismatch")
+    func decodingTypeMismatch() {
+        #expect {
+            try TOMLDecoder().decode(Config.Server.self, from: "host = 'a'\nport = '80'")
+        } throws: { error in
+            guard case DecodingError.typeMismatch(_, let context) = error else {
+                return false
+            }
+            return context.codingPath.map(\.stringValue) == ["port"]
+        }
+    }
+
     @Test("Working with Tables - nested dotted keys")
     func workingWithTablesNestedDottedKeys() throws {
         let tomlString = """
